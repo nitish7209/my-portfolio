@@ -22,11 +22,13 @@ export default function Hero() {
       id="hero"
       className="relative isolate flex min-h-[calc(100svh-60px)] items-center overflow-hidden py-16 lg:py-24"
     >
-      {/* Mobile: full-width square behind the text at 35%. Desktop: right
-          ~55% at the poster's 16:10 aspect so the cluster is never cropped. */}
+      {/* Mobile: full-width square behind the text at 35% (the 16:10
+          cluster is cover-cropped at the sides). Desktop: flush right, 58%
+          wide at the poster's 16:10 aspect; lib/heroScene.js FRAME keeps the
+          whole cluster inside this box. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 -z-10 aspect-square max-h-[80svh] min-h-[340px] w-full -translate-y-1/2 opacity-35 lg:inset-x-auto lg:right-[-4%] lg:aspect-[16/10] lg:max-h-none lg:min-h-0 lg:w-[58%] lg:opacity-100"
+        className="pointer-events-none absolute inset-x-0 top-1/2 -z-10 aspect-square max-h-[80svh] min-h-[340px] w-full -translate-y-1/2 opacity-35 lg:inset-x-auto lg:right-0 lg:aspect-[16/10] lg:max-h-none lg:min-h-0 lg:w-[58%] lg:opacity-100"
       >
         <HeroCanvas className="h-full w-full" />
       </div>

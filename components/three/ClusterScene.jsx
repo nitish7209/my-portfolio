@@ -27,11 +27,13 @@ import {
   SLOT_COLS,
   SLOT_ROWS,
   SLOT_SIZE,
+  TAG,
   labelSpecs,
   packetU,
   pathLength,
   pathPoint,
   slotPosition,
+  tagRange,
   tracePaths,
 } from "../../lib/heroScene";
 import CameraRig from "./CameraRig";
@@ -42,10 +44,7 @@ const TILT_DAMPING = 3;
 const LABEL_PPU = 320; // label texture pixels per world unit
 const LED_GLOW = 2.4; // HDR multiplier for LEDs/packets when bloom is on
 const PACKET = 0.085;
-const TAG_W = 800; // tag canvas px (fits "worker-xxxx-xxx ContainerCreating")
-const TAG_H = 76;
-const TAG_WORLD_W = 3.2;
-const TAG_X = [-2.7, 3.0]; // clamp so tags over outer columns stay in frame
+const [TAG_W, TAG_H] = TAG.canvas; // tag canvas px (fits "worker-xxxx-xxx ContainerCreating")
 
 // "low" drops the pods in the last slots, so it is a subset of the poster.
 function buildCluster(quality) {
@@ -80,8 +79,8 @@ function paintLabel(texture, spec, colors, gl) {
   texture.anisotropy = gl.capabilities.getMaxAnisotropy();
   texture.needsUpdate = true;
 }
-function paintTag(texture, pod, colors) {
-  drawTag(texture.image, pod.name, pod.status, colors);
+function paintTag(texture, pod, colors, dark) {
+  drawTag(texture.image, pod.name, pod.status, colors, dark);
   texture.needsUpdate = true;
 }
 
@@ -233,7 +232,7 @@ function easeOutBounce(k) {
   return n * (k -= 2.625 / d) * k + 0.984375;
 }
 
-function drawTag(canvas, name, status, colors) {
+function drawTag(canvas, name, status, colors, dark) {
   const ctx = canvas.getContext("2d");
   const family = monoFamily();
   const W = canvas.width;
@@ -249,7 +248,7 @@ function drawTag(canvas, name, status, colors) {
   const gap = 20;
   const w = Math.min(W - 4, pad * 2 + nameW + gap + statW);
   const x = (W - w) / 2;
-  ctx.fillStyle = colors.background === "#ffffff" ? "rgba(255,255,255,0.92)" : "rgba(9,9,11,0.88)";
+  ctx.fillStyle = dark ? "rgba(9,9,11,0.88)" : "rgba(255,255,255,0.92)";
   ctx.strokeStyle = tone;
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -266,7 +265,7 @@ function drawTag(canvas, name, status, colors) {
   ctx.fillText(label, x + pad + nameW + gap, H / 2 + 1);
 }
 
-function Pods({ nodes, initialPods, colors, glow, onEvents }) {
+function Pods({ nodes, initialPods, colors, dark, glow, onEvents }) {
   const bodies = useRef(null);
   const leds = useRef(null);
   const tag = useRef(null);
@@ -274,6 +273,7 @@ function Pods({ nodes, initialPods, colors, glow, onEvents }) {
   const tick = useRef(0);
   const shownTag = useRef("");
   const byId = useMemo(() => Object.fromEntries(nodes.map((n) => [n.id, n])), [nodes]);
+  const tagX = useMemo(() => tagRange({ nodes }), [nodes]);
   const slots = useMemo(() => initialPods.map((p) => slotPosition(byId[p.nodeId], p.slot)), [initialPods, byId]);
   const palette = useMemo(
     () => ({
@@ -391,10 +391,10 @@ function Pods({ nodes, initialPods, colors, glow, onEvents }) {
         const key = `${focus.name}|${focus.status}`;
         if (key !== shownTag.current) {
           shownTag.current = key;
-          paintTag(tagTexture, focus, colors);
+          paintTag(tagTexture, focus, colors, dark);
         }
         const s = slots[list.indexOf(focus)];
-        sprite.position.set(Math.max(TAG_X[0], Math.min(TAG_X[1], s[0])), s[1] + POD_H + 0.62, s[2]);
+        sprite.position.set(Math.max(tagX[0], Math.min(tagX[1], s[0])), s[1] + TAG.lift, s[2]);
       }
     }
   });
@@ -408,7 +408,7 @@ function Pods({ nodes, initialPods, colors, glow, onEvents }) {
         <planeGeometry args={[POD_SIZE * 0.64, POD_H * 0.16]} />
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
-      <sprite ref={tag} visible={false} scale={[TAG_WORLD_W, (TAG_WORLD_W * TAG_H) / TAG_W, 1]} renderOrder={10}>
+      <sprite ref={tag} visible={false} scale={[TAG.width, (TAG.width * TAG_H) / TAG_W, 1]} renderOrder={10}>
         <spriteMaterial map={tagTexture} transparent depthTest={false} depthWrite={false} toneMapped={false} />
       </sprite>
     </>
@@ -468,7 +468,7 @@ export function ClusterScene({ quality = "high", dark = true, onEvents }) {
         {labels.map((spec) => (
           <FaceLabel key={spec.id} spec={spec} colors={colors} />
         ))}
-        <Pods key={quality} nodes={cluster.nodes} initialPods={cluster.pods} colors={colors} glow={glow} onEvents={onEvents} />
+        <Pods key={quality} nodes={cluster.nodes} initialPods={cluster.pods} colors={colors} dark={dark} glow={glow} onEvents={onEvents} />
       </group>
     </>
   );

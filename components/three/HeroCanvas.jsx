@@ -1,7 +1,8 @@
 "use client";
 // The only 3D export pages use. Always renders the static poster; after the
 // browser is idle it probes WebGL, picks a quality tier and (unless "static")
-// lazy-loads the live scene, cross-fading it over the poster. Beside it (lg+)
+// lazy-loads the live scene, cross-fading it over the poster. Beside it (xl+;
+// below that the box is too short for panel and cluster to both fit)
 // a decorative `kubectl get pods -w` panel prints the scene's pod events; it
 // shows seeded "Running" lines in the static HTML and whenever the scene is
 // not live.
@@ -135,7 +136,7 @@ export default function HeroCanvas({ className, stage = 0 }) {
       </div>
       <KubectlPanel
         events={live ? events : SEED_LINES}
-        className="absolute bottom-[5%] left-[20%] hidden w-[23rem] max-w-[60%] lg:block"
+        className="absolute bottom-[5%] left-[24%] hidden w-[23rem] max-w-[60%] xl:block"
       />
     </div>
   );
