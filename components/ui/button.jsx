@@ -11,7 +11,7 @@ const buttonVariants = cva(
         default: "bg-foreground text-background hover:bg-foreground/90",
         outline: "border border-border bg-transparent text-foreground hover:bg-muted",
         ghost: "bg-transparent text-foreground hover:bg-muted",
-        glass: "glass text-foreground hover:bg-white/[.08]",
+        glass: "glass text-foreground hover:bg-black/[.05] dark:hover:bg-white/[.08]",
       },
       size: {
         sm: "h-8 px-3 text-xs",

@@ -119,3 +119,22 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* Lenis base styles (previously supplied by locomotive-scroll's CSS) */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: clip; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+
+/* BorderBeam */
+@keyframes border-beam {
+  to { offset-distance: 100%; }
+}
+.border-beam {
+  offset-anchor: 90% 50%;
+  animation: border-beam var(--beam-duration, 8s) linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .border-beam { animation: none; }
+}
