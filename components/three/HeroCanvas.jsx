@@ -1,0 +1,129 @@
+"use client";
+// The only 3D export pages use. Always renders the static poster; after the
+// browser is idle it probes WebGL, picks a quality tier and (unless "static")
+// lazy-loads the live scene, cross-fading it over the poster.
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
+import { pickQuality } from "../../lib/quality";
+import { POSTER_SIZE } from "../../lib/heroScene";
+import useReducedMotion from "../motion/useReducedMotion";
+
+const ClusterCanvas = dynamic(() => import("./ClusterScene"), { ssr: false, loading: () => null });
+
+// Plain class join (not cn/tailwind-merge) keeps this initial-bundle file tiny.
+const cx = (...c) => c.filter(Boolean).join(" ");
+
+const POSTER_SRC = "/hero/cluster-poster.svg";
+// Feather the edges so neither layer shows a hard rectangle against the page.
+const FEATHER = "radial-gradient(ellipse 72% 70% at 50% 50%, #000 62%, transparent 100%)";
+
+function hasWebGL() {
+  try {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    if (!gl) return false;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function detectTier() {
+  const mq = (q) => window.matchMedia(q).matches;
+  return pickQuality({
+    webgl: hasWebGL(),
+    reducedMotion: mq("(prefers-reduced-motion: reduce)"),
+    coarsePointer: mq("(pointer: coarse)"),
+    cores: navigator.hardwareConcurrency ?? 4,
+    saveData: navigator.connection?.saveData ?? false,
+  });
+}
+
+// Follows the `dark` class next-themes puts on <html>.
+function subscribeDark(cb) {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => mo.disconnect();
+}
+const getDark = () => document.documentElement.classList.contains("dark");
+const getServerDark = () => true;
+
+export default function HeroCanvas({ className, stage = 0 }) {
+  const wrap = useRef(null);
+  const reduced = useReducedMotion();
+  const dark = useSyncExternalStore(subscribeDark, getDark, getServerDark);
+  const [tier, setTier] = useState(null); // null until decided
+  const [ready, setReady] = useState(false);
+  const [lost, setLost] = useState(false);
+  const [inView, setInView] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = () => {
+      if (!cancelled) setTier(detectTier());
+    };
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(run, { timeout: 4000 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(id);
+      };
+    }
+    const id = setTimeout(run, 1200);
+    return () => {
+      cancelled = true;
+      clearTimeout(id);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const live = tier !== null && tier !== "static" && !reduced && !lost;
+  const shown = live && ready;
+
+  return (
+    <div
+      ref={wrap}
+      aria-hidden="true"
+      className={cx("relative overflow-hidden", className)}
+      style={{ maskImage: FEATHER, WebkitMaskImage: FEATHER }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- static export, decorative SVG poster */}
+      <img
+        src={POSTER_SRC}
+        width={POSTER_SIZE.width}
+        height={POSTER_SIZE.height}
+        alt=""
+        loading="eager"
+        decoding="async"
+        draggable={false}
+        className={cx(
+          "absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-700",
+          shown ? "opacity-0" : "opacity-100"
+        )}
+      />
+      {live && (
+        <div className={cx("absolute inset-0 transition-opacity duration-700", shown ? "opacity-100" : "opacity-0")}>
+          <ClusterCanvas
+            quality={tier}
+            dark={dark}
+            stage={stage}
+            frameloop={inView ? "always" : "never"}
+            onReady={() => setReady(true)}
+            onContextLost={() => {
+              setReady(false);
+              setLost(true);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
