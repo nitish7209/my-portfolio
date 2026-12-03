@@ -180,3 +180,22 @@ skills). Don't add anything not in it or not already on the site.
 - Component file structure under `components/`, and how much existing code to reuse vs rewrite.
 - Updating `CLAUDE.md` to reflect the new stack once done.
 
+
+## Amendment (2026-12-03): hero scene redesign
+
+Nitish rejected the first 3D scene (floating emissive icosahedrons with orbiting dots) as not reading as a cluster or
+pods at all. Approved replacement:
+
+- **Isometric, architectural cluster diagram** brought to life (orthographic or low-FOV camera, clean geometry, no
+  floating gems):
+  - a labelled `control-plane` block at the centre-back
+  - an `ingress` entry point
+  - 3 worker nodes as flat server slabs labelled `node-01`..`node-03`
+  - pods as small container cubes sitting in grid slots on each node, each with a status LED
+- **Real self-healing story:** a pod turns red (CrashLoopBackOff), gets evicted (lifts and fades out), and a fresh cube
+  drops into the slot (ContainerCreating → Running).
+- **Live `kubectl get pods -w` panel** (HTML overlay, Geist Mono, glass) next to the scene, printing the same events in
+  sync with the 3D.
+- Packets travel ingress → control-plane → pods along the connections.
+- Unchanged: the scroll-driven camera stages, quality tiers, lazy loading, poster fallback, reduced-motion behaviour,
+  palette (green = running, red = crashing, cyan = traffic).

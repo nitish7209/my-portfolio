@@ -833,3 +833,51 @@ Run `npm test && npm run test:build && npm run lint`. Expected: all PASS, with n
 Remove the "NOT Tailwind" note and Locomotive/Swiper. Document `lib/cluster.js`, `lib/pipeline.js`, `lib/quality.js`, the test commands and the content source of truth.
 
 - [ ] **Step 6: Commit** with `git commit -m "Performance pass and docs for the redesign"`
+
+---
+
+### Task 5b: Rebuild the hero scene as an isometric labelled cluster (spec amendment)
+
+**Why:** the user rejected Task 5's visual. See the spec's "Amendment: hero scene redesign". Keep every Task 5 mechanism: lazy load, tiers, poster, context loss, off-screen pause, `stage` prop, `CameraRig` presets.
+
+**Files:**
+- Modify: `lib/cluster.js` (+ `tests/cluster.test.js`), `lib/heroScene.js`, `components/three/ClusterScene.jsx`, `components/three/CameraRig.jsx`, `components/three/HeroCanvas.jsx`, `scripts/make-poster.mjs`, `public/hero/cluster-poster.svg`
+- Create: `components/three/KubectlPanel.jsx`, `lib/podEvents.js`, `tests/podEvents.test.js`
+
+**Interfaces:**
+- `createCluster({ nodes = 3, slotsPerNode = 6, seed = 7 })` returns:
+  - `controlPlane: { id: "control-plane", position }`
+  - `ingress: { id: "ingress", position }`
+  - `nodes: { id: "node-01".., position, size: [w, d] }[]`
+  - `pods: { id, nodeId, slot, name, status: "running" }[]`, where `name` looks like `api-7d9f-x2k` (deterministic from the seed)
+  - `edges: [fromId, toId][]` covering ingress→control-plane and control-plane→each node
+- `stepHealth` keeps the Task 4 ruling, but the lifecycle becomes `running → crashing → evicted → creating → running`:
+  - `crashing` lasts `healAfter` (1800 ms)
+  - `evicted` lasts 600 ms
+  - `creating` lasts 900 ms
+  - On `evicted → creating`, the pod gets a new `name` with the same deployment prefix and a new random suffix from `rand`.
+  - At most one pod is out of `running` at a time.
+- `podEvents(prevPods, nextPods, now) → { name, status: "Running"|"CrashLoopBackOff"|"Terminating"|"ContainerCreating", age: string }[]`. Pure; emits one event per status change.
+- `<KubectlPanel events />`:
+  - glass HTML panel, header `kubectl get pods -w`
+  - columns NAME / STATUS / AGE
+  - keeps the last 6 lines
+  - status coloured green, red or cyan
+  - `aria-live="off"`, since it's decorative
+  - It's in the static HTML with 4 seeded "Running" lines, so the poster state still reads correctly.
+
+**Steps:**
+- [ ] Update `tests/cluster.test.js` for the new shape and the lifecycle checkpoints: at 6000 a pod is crashing; at 7800 evicted; at 8400 creating, with a new name; at 9300 running. Write `tests/podEvents.test.js`. Run `npm test`. Expected: FAIL.
+- [ ] Implement `lib/cluster.js` and `lib/podEvents.js`. Run `npm test`. Expected: PASS.
+- [ ] Rebuild `ClusterScene`:
+  - isometric camera
+  - node slabs: rounded boxes with a top grid of slots and a mono label (drei `Text`, or canvas-texture labels)
+  - control-plane block
+  - ingress marker
+  - pods as instanced rounded cubes with an emissive LED face
+  - eviction animation: lift, fade, then a new cube drops in
+  - packets: instanced, travelling ingress→control-plane→node
+- [ ] Regenerate the poster SVG in the same isometric framing. Mount `KubectlPanel` beside the canvas in `HeroCanvas`, fed by the scene through a callback, with seeded lines before the scene loads.
+- [ ] Run `npm run build && npm test && npm run test:build`. Expected: PASS. The bundle check from Task 5 Step 5 still holds.
+- [ ] Browser check, for the controller or the user: it reads at a glance as a Kubernetes cluster with labelled nodes and pods, and the terminal lines match the 3D events.
+- [ ] Commit with `git commit -m "Rebuild hero as isometric labelled cluster with kubectl panel"`
