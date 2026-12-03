@@ -5,13 +5,15 @@
 // below that the box is too short for panel and cluster to both fit)
 // a decorative `kubectl get pods -w` panel prints the scene's pod events; it
 // shows seeded "Running" lines in the static HTML and whenever the scene is
-// not live.
+// not live. Right of it a Slack-style alert card (FIRING -> RESOLVED) follows
+// the scene's alert; it only exists while the scene is live.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { pickQuality } from "../../lib/quality";
 import { POSTER_SIZE } from "../../lib/heroScene";
 import useReducedMotion from "../motion/useReducedMotion";
 import KubectlPanel, { KUBECTL_LINES, SEED_LINES } from "./KubectlPanel";
+import SlackAlert from "./SlackAlert";
 
 const ClusterCanvas = dynamic(() => import("./ClusterScene"), { ssr: false, loading: () => null });
 
@@ -54,6 +56,8 @@ function subscribeDark(cb) {
 const getDark = () => document.documentElement.classList.contains("dark");
 const getServerDark = () => true;
 
+const clock = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
 export default function HeroCanvas({ className, stage = 0 }) {
   const wrap = useRef(null);
   const reduced = useReducedMotion();
@@ -64,6 +68,16 @@ export default function HeroCanvas({ className, stage = 0 }) {
   const [inView, setInView] = useState(true);
   const [events, setEvents] = useState(SEED_LINES);
   const eventId = useRef(0);
+  // { alert, last, time }: `last` keeps the card's content while it slides out
+  const [card, setCard] = useState({ alert: null, last: null, time: "" });
+  const onAlert = useCallback((alert) => {
+    setCard((prev) => {
+      if (alert === prev.alert) return prev;
+      if (!alert) return { ...prev, alert: null };
+      const changed = alert.state !== prev.alert?.state || alert.pod !== prev.alert?.pod;
+      return { alert, last: alert, time: changed ? clock() : prev.time };
+    });
+  }, []);
   const onEvents = useCallback((list) => {
     setEvents((prev) =>
       [...prev, ...list.map((e) => ({ ...e, key: `ev-${eventId.current++}` }))].slice(-KUBECTL_LINES)
@@ -126,6 +140,7 @@ export default function HeroCanvas({ className, stage = 0 }) {
             frameloop={inView ? "always" : "never"}
             onReady={() => setReady(true)}
             onEvents={onEvents}
+            onAlert={onAlert}
             onContextLost={() => {
               setReady(false);
               setLost(true);
@@ -134,10 +149,20 @@ export default function HeroCanvas({ className, stage = 0 }) {
         </div>
       )}
       </div>
+      {/* Box placements match OVERLAYS in lib/heroScene.js (the framing keeps the
+          cluster clear of both at 1280px, where they take the most room). */}
       <KubectlPanel
         events={live ? events : SEED_LINES}
-        className="absolute bottom-[5%] left-[24%] hidden w-[23rem] max-w-[60%] xl:block"
+        className="absolute bottom-[5%] left-[19%] hidden w-[19rem] max-w-[60%] xl:block"
       />
+      {shown && (
+        <SlackAlert
+          alert={card.alert}
+          last={card.last}
+          time={card.time}
+          className="absolute right-[0.5%] top-[59%] hidden w-[17rem] xl:block"
+        />
+      )}
     </div>
   );
 }

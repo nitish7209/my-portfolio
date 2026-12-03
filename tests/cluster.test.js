@@ -87,3 +87,23 @@ it("does not mutate input", () => {
   const pods = Object.freeze(createCluster({}).pods.map(p => Object.freeze({ ...p, since: 0 })));
   expect(() => stepHealth(pods, { now: 6000, rand: () => 0 })).not.toThrow();
 });
+
+it("has argocd, monitoring and alertmanager blocks", () => {
+  const c = createCluster({});
+  for (const k of ["argocd", "monitoring", "alertmanager"]) {
+    expect(c[k].id).toBe(k);
+    expect(c[k].position).toHaveLength(3);
+  }
+});
+
+it("edges cover argocd->control-plane and monitoring->alertmanager", () => {
+  const c = createCluster({});
+  const has = (a, b) => c.edges.some(([x, y]) => x === a && y === b);
+  expect(has("argocd", "control-plane")).toBe(true);
+  expect(has("monitoring", "alertmanager")).toBe(true);
+});
+
+it("scrapes every node into monitoring", () => {
+  const c = createCluster({ nodes: 3 });
+  expect(c.scrapes).toEqual(c.nodes.map(n => [n.id, "monitoring"]));
+});

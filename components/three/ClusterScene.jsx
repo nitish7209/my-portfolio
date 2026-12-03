@@ -6,19 +6,27 @@
 // Per-frame motion (pod lifecycle animation, packets, LED blinks) mutates refs
 // and instanced buffers inside useFrame; React state never changes per frame.
 // stepHealth runs on a ~250 ms cadence and reports kubectl events through
-// `onEvents` (at most 4 Hz).
+// `onEvents` and alert transitions through `onAlert` (at most 4 Hz). The
+// monitoring block's mini graph redraws on that same tick, never per frame.
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import { BoxGeometry, CanvasTexture, Color, EdgesGeometry, Object3D, SRGBColorSpace } from "three";
+import { alertFor } from "../../lib/alerts";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { createCluster, stepHealth, PHASE_MS } from "../../lib/cluster";
 import { podEvents, KUBECTL_STATUS } from "../../lib/podEvents";
 import {
+  ALERTMANAGER_SIZE,
+  ARGOCD_SIZE,
   CAMERA_FOV,
   CAMERA_PRESETS,
   CONTROL_PLANE_SIZE,
+  GRAPH,
+  GRAPH_THRESHOLD,
   INGRESS_SIZE,
+  LOGOS,
+  MONITORING_SIZE,
   LIGHT,
   NODE_H,
   PALETTE,
@@ -28,7 +36,9 @@ import {
   SLOT_ROWS,
   SLOT_SIZE,
   TAG,
+  graphSample,
   labelSpecs,
+  observabilityPaths,
   packetU,
   pathLength,
   pathPoint,
@@ -45,6 +55,7 @@ const LABEL_PPU = 320; // label texture pixels per world unit
 const LED_GLOW = 2.4; // HDR multiplier for LEDs/packets when bloom is on
 const PACKET = 0.085;
 const [TAG_W, TAG_H] = TAG.canvas; // tag canvas px (fits "worker-xxxx-xxx ContainerCreating")
+const SCRAPE_SPEED = 0.45; // scrape pulses per second along each scrape line
 
 // "low" drops the pods in the last slots, so it is a subset of the poster.
 function buildCluster(quality) {
@@ -58,6 +69,27 @@ function monoFamily() {
   return `${v ? v + ", " : ""}ui-monospace, SFMono-Regular, Menlo, monospace`;
 }
 
+// --- logos -----------------------------------------------------------------
+// Self-hosted SVGs decoded once per page through Image; faces draw without the
+// logo until it has loaded.
+const logoImages = new Map(); // src -> HTMLImageElement (decoded)
+const logoLoads = new Map(); // src -> Promise<void>
+function loadLogo(src) {
+  if (!logoLoads.has(src)) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+    logoLoads.set(
+      src,
+      img
+        .decode()
+        .then(() => void logoImages.set(src, img))
+        .catch(() => {})
+    );
+  }
+  return logoLoads.get(src);
+}
+
 // --- labels ----------------------------------------------------------------
 function drawLabel(canvas, spec, colors) {
   const ctx = canvas.getContext("2d");
@@ -65,6 +97,18 @@ function drawLabel(canvas, spec, colors) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.textBaseline = "middle";
   for (const it of spec.items) {
+    if (it.logo) {
+      const img = logoImages.get(LOGOS[it.logo]);
+      const px = it.size * LABEL_PPU;
+      if (img) {
+        try {
+          ctx.drawImage(img, it.x * LABEL_PPU, it.y * LABEL_PPU - px / 2, px, px);
+        } catch {
+          // an undecodable SVG just leaves the face without its logo
+        }
+      }
+      continue;
+    }
     ctx.font = `${it.weight} ${Math.round(it.size * LABEL_PPU)}px ${family}`;
     ctx.fillStyle = colors[it.color];
     ctx.textAlign = it.align === "right" ? "right" : "left";
@@ -102,6 +146,8 @@ function FaceLabel({ spec, colors }) {
     draw();
     // redraw once the web font is in (the first draw may use the fallback)
     document.fonts?.ready.then(draw);
+    // and once each logo has decoded
+    for (const it of spec.items) if (it.logo) loadLogo(LOGOS[it.logo]).then(draw);
     return () => {
       alive = false;
     };
@@ -164,19 +210,191 @@ function Slots({ nodes, colors }) {
   );
 }
 
-function Traces({ paths, colors, dark }) {
-  const positions = useMemo(() => {
-    const out = [];
-    for (const p of paths) for (let i = 1; i < p.length; i++) out.push(...p[i - 1], ...p[i]);
-    return new Float32Array(out);
-  }, [paths]);
+const segmentPositions = (paths) => {
+  const out = [];
+  for (const p of paths) for (let i = 1; i < p.length; i++) out.push(...p[i - 1], ...p[i]);
+  return new Float32Array(out);
+};
+
+function Traces({ paths, color, opacity }) {
+  const positions = useMemo(() => segmentPositions(paths), [paths]);
   return (
     <lineSegments>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
-      <lineBasicMaterial color={colors.trace} transparent opacity={dark ? 0.45 : 0.55} />
+      <lineBasicMaterial color={color} transparent opacity={opacity} />
     </lineSegments>
+  );
+}
+
+// --- observability -----------------------------------------------------------
+
+// Dashed scrape lines node -> monitoring.
+function ScrapeLines({ paths, color, opacity }) {
+  const ref = useRef(null);
+  const positions = useMemo(() => segmentPositions(paths), [paths]);
+  useLayoutEffect(() => {
+    ref.current?.computeLineDistances();
+  }, [positions]);
+  return (
+    <lineSegments ref={ref}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <lineDashedMaterial color={color} dashSize={0.13} gapSize={0.09} transparent opacity={opacity} />
+    </lineSegments>
+  );
+}
+
+// Small pulses travelling along paths. `speed` is laps per second; with
+// `simRef` + `when`, pulses only show while the alert is in that state.
+function PathPulses({ paths, perPath = 1, speed, color, opacity = 1, size = PACKET, simRef, when }) {
+  const ref = useRef(null);
+  const list = useMemo(() => {
+    const out = [];
+    paths.forEach((path, pi) => {
+      const total = pathLength(path);
+      for (let k = 0; k < perPath; k++) out.push({ path, total, offset: k / perPath + pi * 0.29 });
+    });
+    return out;
+  }, [paths, perPath]);
+  const scratch = useMemo(() => ({ obj: new Object3D(), p: [0, 0, 0] }), []);
+  useFrame((state) => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const on = !when || simRef?.current.alert?.state === when;
+    const t = state.scene.userData.simTime ?? 0;
+    const { obj, p } = scratch;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      const u = (((t * speed + e.offset) % 1) + 1) % 1;
+      pathPoint(e.path, u, p, e.total);
+      obj.position.set(p[0], p[1] + size / 2, p[2]);
+      obj.scale.setScalar(on ? Math.max(0.001, Math.sin(Math.PI * u)) : 0.001);
+      obj.updateMatrix();
+      mesh.setMatrixAt(i, obj.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, list.length]} frustumCulled={false}>
+      <boxGeometry args={[size * 1.6, size, size]} />
+      <meshBasicMaterial color={color} transparent={opacity < 1} opacity={opacity} toneMapped={false} />
+    </instancedMesh>
+  );
+}
+
+// The monitoring block's mini graph: a bar sparkline with an alert threshold,
+// redrawn only when the health tick has advanced (<= 4 Hz). Bars sampled while
+// the alert fires spike past the threshold in red.
+
+function drawGraph(canvas, st, colors, dark) {
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = dark ? "rgba(9,9,11,0.85)" : "rgba(255,255,255,0.9)";
+  ctx.strokeStyle = colors.edge;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(2, 2, W - 4, H - 4, 14);
+  ctx.fill();
+  ctx.stroke();
+  const pad = 14;
+  const n = st.values.length;
+  const step = (W - pad * 2) / n;
+  const base = H - pad;
+  const span = H - pad * 2;
+  // alert threshold
+  ctx.strokeStyle = colors.alert;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(pad, base - span * GRAPH_THRESHOLD);
+  ctx.lineTo(W - pad, base - span * GRAPH_THRESHOLD);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < n; i++) {
+    const j = (st.head + i) % n; // oldest first
+    const h = Math.max(4, st.values[j] * span);
+    ctx.fillStyle = st.hot[j] ? colors.alert : colors.running;
+    ctx.fillRect(pad + i * step + 1.5, base - h, step - 3, h);
+  }
+}
+function paintGraph(texture, st, colors, dark, gl) {
+  drawGraph(texture.image, st, colors, dark);
+  texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+  texture.needsUpdate = true;
+}
+
+function MonitorGraph({ spec, simRef, colors, dark }) {
+  const gl = useThree((s) => s.gl);
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = GRAPH.canvas;
+    const t = new CanvasTexture(canvas);
+    t.colorSpace = SRGBColorSpace;
+    return t;
+  }, []);
+  useEffect(() => () => texture.dispose(), [texture]);
+  const st = useRef(null);
+  if (st.current === null) {
+    const values = new Float32Array(GRAPH.samples);
+    for (let i = 0; i < values.length; i++) values[i] = graphSample(i - values.length, false);
+    st.current = { values, hot: new Uint8Array(GRAPH.samples), head: 0, n: 0, seen: -1 };
+  }
+  useLayoutEffect(() => {
+    paintGraph(texture, st.current, colors, dark, gl);
+  }, [texture, colors, dark, gl]);
+  useFrame(() => {
+    const g = st.current;
+    if (simRef.current.tick === g.seen) return;
+    g.seen = simRef.current.tick;
+    const firing = simRef.current.alert?.state === "firing";
+    g.values[g.head] = graphSample(g.n++, firing);
+    g.hot[g.head] = firing ? 1 : 0;
+    g.head = (g.head + 1) % g.values.length;
+    paintGraph(texture, g, colors, dark, gl);
+  });
+  const [cx, cy, cz] = spec.center;
+  const x = cx - spec.width / 2 + GRAPH.x + GRAPH.w / 2;
+  const y = cy + spec.height / 2 - GRAPH.y - GRAPH.h / 2;
+  return (
+    <mesh position={[x, y, cz + 0.005]}>
+      <planeGeometry args={[GRAPH.w, GRAPH.h]} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+// Status LED on the alertmanager face: blinks red while firing, green once
+// resolved, dim otherwise.
+function AlertLed({ position, simRef, colors, glow }) {
+  const ref = useRef(null);
+  const tones = useMemo(
+    () => ({
+      firing: new Color(colors.alert).multiplyScalar(glow ? LED_GLOW : 1),
+      resolved: new Color(colors.running).multiplyScalar(glow ? LED_GLOW : 1),
+      idle: new Color(colors.slot),
+    }),
+    [colors, glow]
+  );
+  useFrame((state) => {
+    const m = ref.current;
+    if (!m) return;
+    const a = simRef.current.alert;
+    const t = state.scene.userData.simTime ?? 0;
+    const blinkOn = Math.floor(t / 0.22) % 2 === 0;
+    m.color.copy(a?.state === "firing" ? (blinkOn ? tones.firing : tones.idle) : a ? tones.resolved : tones.idle);
+  });
+  return (
+    <mesh position={position}>
+      <planeGeometry args={[0.11, 0.11]} />
+      <meshBasicMaterial ref={ref} toneMapped={false} />
+    </mesh>
   );
 }
 
@@ -265,7 +483,7 @@ function drawTag(canvas, name, status, colors, dark) {
   ctx.fillText(label, x + pad + nameW + gap, H / 2 + 1);
 }
 
-function Pods({ nodes, initialPods, colors, dark, glow, onEvents }) {
+function Pods({ nodes, initialPods, colors, dark, glow, onEvents, onAlert, simRef }) {
   const bodies = useRef(null);
   const leds = useRef(null);
   const tag = useRef(null);
@@ -297,6 +515,11 @@ function Pods({ nodes, initialPods, colors, dark, glow, onEvents }) {
     return t;
   }, []);
   useEffect(() => () => tagTexture.dispose(), [tagTexture]);
+  // a fresh simulation (quality change) starts without an alert
+  useEffect(() => {
+    simRef.current.alert = null;
+    onAlert?.(null);
+  }, [simRef, onAlert]);
   const geo = useMemo(() => new RoundedBoxGeometry(POD_SIZE, POD_H, POD_SIZE, 2, 0.035), []);
   useEffect(() => () => geo.dispose(), [geo]);
 
@@ -326,6 +549,13 @@ function Pods({ nodes, initialPods, colors, dark, glow, onEvents }) {
       pods.current = stepHealth(prev, { now });
       const events = podEvents(prev, pods.current, now);
       if (events.length) onEvents?.(events);
+      const s = simRef.current;
+      const alert = alertFor(pods.current, s.alert, now);
+      s.tick++;
+      if (alert !== s.alert) {
+        s.alert = alert;
+        onAlert?.(alert);
+      }
     }
 
     const k = 1 - Math.exp(-dt * 10);
@@ -415,13 +645,18 @@ function Pods({ nodes, initialPods, colors, dark, glow, onEvents }) {
   );
 }
 
-export function ClusterScene({ quality = "high", dark = true, onEvents }) {
+export function ClusterScene({ quality = "high", dark = true, onEvents, onAlert }) {
   const group = useRef(null);
   const pointer = useRef({ x: 0, y: 0 });
+  const simRef = useRef({ tick: 0, alert: null }); // written by Pods on each health tick
   const cluster = useMemo(() => buildCluster(quality), [quality]);
   const paths = useMemo(() => {
-    const { entry, toNodes } = tracePaths(cluster);
-    return [entry, ...toNodes];
+    const { entry, toNodes, sync } = tracePaths(cluster);
+    return [entry, ...toNodes, sync];
+  }, [cluster]);
+  const obs = useMemo(() => {
+    const { scrapes, alert } = observabilityPaths(cluster);
+    return { scrapes, alert: [alert] };
   }, [cluster]);
   const labels = useMemo(() => labelSpecs(cluster), [cluster]);
   const colors = dark ? PALETTE.dark : PALETTE.light;
@@ -452,15 +687,29 @@ export function ClusterScene({ quality = "high", dark = true, onEvents }) {
 
   const cp = cluster.controlPlane;
   const ig = cluster.ingress;
+  const am = cluster.alertmanager;
+  const monitorFace = labels.find((l) => l.id === cluster.monitoring.id);
+  const [aw, ah, ad] = ALERTMANAGER_SIZE;
   return (
     <>
       <ambientLight intensity={LIGHT.ambient * Math.PI} />
       <directionalLight position={LIGHT.dir} intensity={LIGHT.direct * Math.PI} />
       <group ref={group}>
-        <Traces paths={paths} colors={colors} dark={dark} />
+        <Traces paths={paths} color={colors.trace} opacity={dark ? 0.45 : 0.55} />
         <Packets paths={paths} perPath={quality === "low" ? 1 : 2} colors={colors} glow={glow} />
+        <ScrapeLines paths={obs.scrapes} color={colors.trace} opacity={dark ? 0.7 : 0.75} />
+        {quality !== "low" && (
+          <PathPulses paths={obs.scrapes} speed={SCRAPE_SPEED} color={colors.flow} opacity={0.55} size={PACKET * 0.8} />
+        )}
+        <Traces paths={obs.alert} color={colors.edge} opacity={0.9} />
+        <PathPulses paths={obs.alert} perPath={2} speed={0.9} color={colors.alert} simRef={simRef} when="firing" />
         <Block position={cp.position} size={CONTROL_PLANE_SIZE} color={colors.controlPlane} edge={colors.flow} edgeOpacity={0.75} />
         <Block position={ig.position} size={INGRESS_SIZE} color={colors.slab} edge={colors.flow} edgeOpacity={0.75} />
+        <Block position={cluster.argocd.position} size={ARGOCD_SIZE} color={colors.slab} edge={colors.flow} edgeOpacity={0.75} />
+        <Block position={cluster.monitoring.position} size={MONITORING_SIZE} color={colors.controlPlane} edge={colors.edge} />
+        <Block position={am.position} size={ALERTMANAGER_SIZE} color={colors.slab} edge={colors.edge} />
+        <MonitorGraph spec={monitorFace} simRef={simRef} colors={colors} dark={dark} />
+        <AlertLed position={[am.position[0] - aw / 2 + 1.42, ah / 2, am.position[2] + ad / 2 + 0.005]} simRef={simRef} colors={colors} glow={glow} />
         {cluster.nodes.map((n) => (
           <Block key={n.id} position={n.position} size={[n.size[0], NODE_H, n.size[1]]} color={colors.slab} edge={colors.edge} />
         ))}
@@ -468,7 +717,17 @@ export function ClusterScene({ quality = "high", dark = true, onEvents }) {
         {labels.map((spec) => (
           <FaceLabel key={spec.id} spec={spec} colors={colors} />
         ))}
-        <Pods key={quality} nodes={cluster.nodes} initialPods={cluster.pods} colors={colors} dark={dark} glow={glow} onEvents={onEvents} />
+        <Pods
+          key={quality}
+          nodes={cluster.nodes}
+          initialPods={cluster.pods}
+          colors={colors}
+          dark={dark}
+          glow={glow}
+          onEvents={onEvents}
+          onAlert={onAlert}
+          simRef={simRef}
+        />
       </group>
     </>
   );
@@ -497,14 +756,16 @@ export default function ClusterCanvas({
   onReady,
   onContextLost,
   onEvents,
+  onAlert,
 }) {
   const bloom = quality === "high" && dark;
-  const cbs = useRef({ onReady, onContextLost, onEvents });
+  const cbs = useRef({ onReady, onContextLost, onEvents, onAlert });
   useEffect(() => {
-    cbs.current = { onReady, onContextLost, onEvents };
+    cbs.current = { onReady, onContextLost, onEvents, onAlert };
   });
   const ready = useMemo(() => () => cbs.current.onReady?.(), []);
   const events = useMemo(() => (e) => cbs.current.onEvents?.(e), []);
+  const alerts = useMemo(() => (a) => cbs.current.onAlert?.(a), []);
 
   return (
     <Canvas
@@ -527,7 +788,7 @@ export default function ClusterCanvas({
     >
       {/* bloom needs an opaque target; match the page background */}
       {bloom && <color attach="background" args={[PALETTE.dark.background]} />}
-      <ClusterScene quality={quality} dark={dark} onEvents={events} />
+      <ClusterScene quality={quality} dark={dark} onEvents={events} onAlert={alerts} />
       <CameraRig stage={stage} />
       <FirstFrame onReady={ready} />
       {bloom && (
