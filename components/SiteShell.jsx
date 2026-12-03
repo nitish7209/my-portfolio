@@ -59,13 +59,7 @@ export default function SiteShell({ children }) {
       {loading && <Loader onReveal={onReveal} onDone={onDone} />}
 
       <div
-        style={{
-          background: T.bg,
-          color:      T.text,
-          minHeight:  "100vh",
-          fontFamily: "var(--font-geist), 'Geist', sans-serif",
-          transition: "background .35s, color .35s",
-        }}
+        className="bg-background text-foreground font-sans min-h-screen transition-colors duration-300"
       >
         <NavBar dark={dark} t={T} />
 

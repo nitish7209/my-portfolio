@@ -1,6 +1,5 @@
 // app/layout.js
 import { Geist, Geist_Mono, Great_Vibes } from "next/font/google";
-import "locomotive-scroll/locomotive-scroll.css";
 import "./globals.css";
 import { ThemeProvider } from "../components/theme-provider";
 import SiteShell from "../components/SiteShell";

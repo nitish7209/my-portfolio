@@ -1,14 +1,31 @@
 /* app/globals.css */
+@import "tailwindcss";
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+@custom-variant dark (&:is(.dark *));
 
+/* Design tokens. Light values here, dark overrides in .dark.
+   Green (accent-live) is only for live/healthy things, cyan (flow) for data
+   flow, red (danger) for failure. */
 :root {
+  /* legacy vars still used by components with inline CSS */
   --bg: #ffffff;
   --text: #09090b;
   --muted: #52525b;
   --dim: #71717a;
   --border: #e4e4e7;
   --inv: #09090b;
+
+  --background: #ffffff;
+  --foreground: #09090b;
+  --muted-bg: #f4f4f5;
+  --muted-fg: #52525b;
+  --card: #fafafa;
+  --border-token: #e4e4e7;
+  --accent-live: #16a34a;
+  --flow: #0284c7;
+  --danger: #e11d48;
+  --glass-bg: rgba(9, 9, 11, 0.03);
+  --glass-border: rgba(9, 9, 11, 0.1);
 }
 
 .dark {
@@ -18,17 +35,51 @@
   --dim: #71717a;
   --border: #27272a;
   --inv: #fafafa;
+
+  --background: #09090b;
+  --foreground: #fafafa;
+  --muted-bg: #18181b;
+  --muted-fg: #a1a1aa;
+  --card: #0f0f12;
+  --border-token: #27272a;
+  --accent-live: #4cc38a;
+  --flow: #38bdf8;
+  --danger: #f43f5e;
+  --glass-bg: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(255, 255, 255, 0.1);
 }
 
-/* Smooth scrolling is handled by Lenis (via Locomotive Scroll) — see SmoothScroll.jsx */
-body  {
-  font-family: var(--font-geist), 'Geist', -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted-bg);
+  --color-muted-foreground: var(--muted-fg);
+  --color-card: var(--card);
+  --color-border: var(--border-token);
+  --color-accent-live: var(--accent-live);
+  --color-flow: var(--flow);
+  --color-danger: var(--danger);
+  --color-glass: var(--glass-bg);
+  --font-sans: var(--font-geist), "Geist", -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
 }
 
-a        { text-decoration: none; color: inherit; }
-button   { cursor: pointer; border: none; background: none; font-family: inherit; }
+/* Reset lives in a layer so Tailwind utilities can override it. */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-geist), 'Geist', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a      { text-decoration: none; color: inherit; }
+  button { cursor: pointer; border: none; background: none; font-family: inherit; }
+}
+
 ::selection { background: rgba(161,161,170,0.3); }
 
 ::-webkit-scrollbar { width: 5px; }
@@ -39,6 +90,19 @@ button   { cursor: pointer; border: none; background: none; font-family: inherit
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(161,161,170,0.55);
+}
+
+/* Glass surface */
+@utility glass {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+}
+
+/* Subtle noise overlay */
+@utility bg-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Route change — applied only after the first page (see SiteShell) */
