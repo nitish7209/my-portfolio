@@ -47,7 +47,7 @@ Pages are real routes, so each one is exported as its own static HTML file
 /hooks                 # useTypewriter, useReveal (ScrollTrigger), useIsClient
 /lib
   data.js              # All content data
-  site.js              # SITE_URL, identity, ROUTES, RESUMES
+  site.js              # SITE_URL, identity, ROUTES, RESUME
   theme.js             # Theme color tokens
   gsap.js              # Lazy loaders for GSAP / ScrollTrigger
   motionFeatures.js    # Lazy Motion features for <LazyMotion>
@@ -104,7 +104,7 @@ Pages are real routes, so each one is exported as its own static HTML file
 React, Next.js, TypeScript, JavaScript, HTML, CSS, Tailwind CSS, Node.js, Express.js, MongoDB, MySQL, Git, Docker, Kubernetes, Helm, GitHub Actions, Azure DevOps, Azure, AWS, Terraform, Bash, Argo CD
 
 ### Contact
-- Email: nitish.kumar.cs57@mail.com
+- Email: nitish.kumar.cs57@gmail.com
 - Phone: +91 7294002072
 - LinkedIn: https://www.linkedin.com/in/nitishkweb/
 - GitHub: https://github.com/nitish7209

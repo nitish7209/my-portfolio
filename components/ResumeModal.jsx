@@ -4,15 +4,12 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, LazyMotion } from "motion/react";
 import * as m from "motion/react-m";
-import { Server, Cloud, X } from "lucide-react";
-import { RESUMES as RESUME_FILES } from "../lib/site";
+import { Cloud, X } from "lucide-react";
+import { RESUME } from "../lib/site";
 import { lockScroll } from "./SmoothScroll";
 import { useIsClient } from "../hooks/useIsClient";
 
 const loadMotionFeatures = () => import("../lib/motionFeatures").then(mod => mod.default);
-
-const ICONS   = { backend: Server, devops: Cloud };
-const RESUMES = RESUME_FILES.map(r => ({ ...r, Icon: ICONS[r.id] }));
 
 const MODAL_CSS = `
   .rm-overlay {
@@ -36,7 +33,7 @@ const MODAL_CSS = `
     display: flex; padding: 4px; border-radius: 6px;
     transition: color .2s;
   }
-  .rm-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rm-options { display: grid; grid-template-columns: 1fr; gap: 12px; }
   .rm-option {
     display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
     padding: 1rem; border-radius: 12px; text-decoration: none;
@@ -44,8 +41,6 @@ const MODAL_CSS = `
   }
   .rm-option:hover { transform: translateY(-2px); }
   .rm-option-label { font-size: 15px; font-weight: 600; }
-  .rm-option-desc  { font-size: 12px; line-height: 1.4; }
-  @media(max-width:400px) { .rm-options { grid-template-columns: 1fr; } }
 `;
 
 export default function ResumeModal({ open, onClose, t }) {
@@ -99,26 +94,22 @@ export default function ResumeModal({ open, onClose, t }) {
                 <X size={18} />
               </button>
 
-              <h2 id="rm-title" className="rm-title">Download Resume</h2>
-              <p className="rm-sub" style={{ color: t.muted }}>Which version would you like?</p>
+              <h2 id="rm-title" className="rm-title" style={{ marginBottom: "1.25rem" }}>Download Resume</h2>
+              
 
               <div className="rm-options">
-                {RESUMES.map(({ id, label, desc, file, Icon }) => (
-                  <a
-                    key={id}
-                    href={file}
-                    download={file.split("/").pop()}
-                    onClick={onClose}
-                    className="rm-option"
-                    style={{ background: t.card, border: `1px solid ${t.border}`, color: t.text }}
-                    onMouseOver={e => e.currentTarget.style.borderColor = t.muted}
-                    onMouseOut={e => e.currentTarget.style.borderColor = t.border}
-                  >
-                    <Icon size={22} />
-                    <span className="rm-option-label">{label}</span>
-                    <span className="rm-option-desc" style={{ color: t.muted }}>{desc}</span>
-                  </a>
-                ))}
+                <a
+                  href={RESUME.file}
+                  download={RESUME.file.split("/").pop()}
+                  onClick={onClose}
+                  className="rm-option"
+                  style={{ background: t.card, border: `1px solid ${t.border}`, color: t.text }}
+                  onMouseOver={e => e.currentTarget.style.borderColor = t.muted}
+                  onMouseOut={e => e.currentTarget.style.borderColor = t.border}
+                >
+                  <Cloud size={22} />
+                  <span className="rm-option-label">{RESUME.label}</span>
+                </a>
               </div>
             </m.div>
           </m.div>

@@ -1,8 +1,8 @@
 // app/llms.txt/route.js
 // Markdown summary of the whole portfolio for LLMs and AI agents
 // (https://llmstxt.org). Generated from lib/data.js so it never drifts.
-import { EXPERIENCE, PROJECTS, SKILL_ICONS } from "../../lib/data";
-import { RESUMES, ROUTES, SITE, SITE_URL } from "../../lib/site";
+import { EXPERIENCE, PROJECTS, METRICS, SKILL_ICONS, SKILL_GROUPS } from "../../lib/data";
+import { RESUME, ROUTES, SITE, SITE_URL } from "../../lib/site";
 
 export const dynamic = "force-static";
 
@@ -17,21 +17,20 @@ export function GET() {
 
   const projects = PROJECTS
     .map(p => {
-      const link = p.live && p.live !== "#" ? `[${p.title}](${p.live})` : p.title;
+      const link = p.live ? `[${p.title}](${p.live})` : p.repo ? `[${p.title}](${p.repo})` : p.title;
       return `- ${link} (${p.year}): ${p.desc} Tech: ${p.tags.join(", ")}.`;
     })
     .join("\n");
 
-  const skills = [
-    ["Development",    "dev"],
-    ["DevOps & Cloud", "devops"],
-  ]
-    .map(([label, key]) => `- ${label}: ${SKILL_ICONS.filter(s => s.category === key).map(s => s.name).join(", ")}`)
+  const highlights = METRICS
+    .map(m => `- ${m.display} — ${m.label} (${m.source})`)
     .join("\n");
 
-  const resumes = RESUMES
-    .map(r => `- [${r.label} resume (PDF)](${SITE_URL}${r.file}): ${r.desc}`)
+  const skills = SKILL_GROUPS
+    .map(g => `- ${g.label}: ${SKILL_ICONS.filter(s => s.group === g.id).map(s => s.name).join(", ")}`)
     .join("\n");
+
+  const resume = `- [${RESUME.label} (PDF)](${SITE_URL}${RESUME.file})`;
 
   const body = `# ${SITE.name}
 
@@ -44,9 +43,14 @@ ${pages}
 ## Contact
 
 - Email: ${SITE.email}
+- Location: ${SITE.location}
 - Phone: ${SITE.phone}
 - [LinkedIn](${SITE.linkedin})
 - [GitHub](${SITE.github})
+
+## Highlights
+
+${highlights}
 
 ## Experience
 
@@ -60,9 +64,9 @@ ${projects}
 
 ${skills}
 
-## Resumes
+## Resume
 
-${resumes}
+${resume}
 `;
 
   return new Response(body, {

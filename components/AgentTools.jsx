@@ -5,8 +5,8 @@
 // AI agents in the browser can query and navigate the portfolio directly
 // instead of scraping the UI. No-op in browsers without navigator.modelContext.
 import { useEffect } from "react";
-import { EXPERIENCE, PROJECTS, SKILL_ICONS } from "../lib/data";
-import { RESUMES, ROUTES, SITE } from "../lib/site";
+import { EXPERIENCE, PROJECTS, PROJECT_CATEGORIES, SKILL_ICONS } from "../lib/data";
+import { RESUME, ROUTES, SITE } from "../lib/site";
 
 const text = value => ({
   content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }],
@@ -42,19 +42,21 @@ function buildTools(navigate) {
     },
     {
       name:        "list_projects",
-      description: "List portfolio projects with descriptions, tech stack and live links. Optionally filter by a technology.",
+      description: "List portfolio projects with descriptions, tech stack and links. Optionally filter by a technology or category.",
       inputSchema: {
         type: "object",
         properties: {
           technology: { type: "string", description: "Only return projects using this technology, e.g. \"Kubernetes\"." },
+          category:   { type: "string", enum: PROJECT_CATEGORIES.map(c => c.id).filter(id => id !== "all"), description: "Only return projects in this category." },
         },
       },
       annotations: { readOnlyHint: true },
-      execute: async ({ technology } = {}) => {
+      execute: async ({ technology, category } = {}) => {
         const q = technology?.toLowerCase();
         const list = PROJECTS
           .filter(p => !q || p.tags.some(tag => tag.toLowerCase().includes(q)))
-          .map(({ title, desc, tags, live, year }) => ({ title, year, desc, tags, live: live === "#" ? null : live }));
+          .filter(p => !category || p.category === category)
+          .map(({ title, desc, tags, live, repo, year, category }) => ({ title, year, category, desc, tags, live, repo: repo ?? null }));
         return text(list);
       },
     },
@@ -65,17 +67,15 @@ function buildTools(navigate) {
       annotations: { readOnlyHint: true },
       execute: async () => text({
         experience: EXPERIENCE,
-        skills:     SKILL_ICONS.map(({ name, category }) => ({ name, category })),
+        skills:     SKILL_ICONS.map(({ name, group }) => ({ name, group })),
       }),
     },
     {
-      name:        "get_resume_links",
-      description: "Get download links for Nitish Kumar's resumes (Backend and DevOps versions).",
+      name:        "get_resume_link",
+      description: "Get the download link for Nitish Kumar's DevOps CV.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
-      execute: async () => text(
-        RESUMES.map(r => ({ ...r, url: new URL(r.file, window.location.origin).href }))
-      ),
+      execute: async () => text({ ...RESUME, url: new URL(RESUME.file, window.location.origin).href }),
     },
   ];
 }

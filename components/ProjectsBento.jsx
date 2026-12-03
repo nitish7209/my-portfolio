@@ -83,7 +83,7 @@ function BentoCard({ p, i, t, dark }) {
           </span>
         ))}
       </div>
-      {p.live && p.live !== "#" && (
+      {p.live && (
         <a
           href={p.live}
           target="_blank"

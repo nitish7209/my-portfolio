@@ -101,7 +101,7 @@ export function ProjectsPage({ t }) {
                   <span key={tag} className="proj-tag-pill" style={{ border: `1px solid ${t.border}`, color: t.dim }}>{tag}</span>
                 ))}
               </div>
-              {p.live && p.live !== "#" && (
+              {p.live && (
                 <a
                   href={p.live} target="_blank" rel="noopener noreferrer"
                   className="proj-link" style={{ color: t.muted }}

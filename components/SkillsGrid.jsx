@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { SKILL_ICONS } from "../lib/data";
+import { SKILL_ICONS, SKILL_GROUPS } from "../lib/data";
 
 const CSS = `
   .skills-section { padding: 5rem 1.5rem; }
@@ -43,11 +43,6 @@ const CSS = `
   }
   .skill-wrap:hover .skill-label { color: var(--label-hover) !important; }
 `;
-
-const SKILL_GROUPS = [
-  { key: "dev",    label: "Development" },
-  { key: "devops", label: "DevOps & Cloud" },
-];
 
 export default function SkillsGrid({ t, dark }) {
   const ref = useRef(null);
@@ -94,9 +89,9 @@ export default function SkillsGrid({ t, dark }) {
           </div>
 
           {SKILL_GROUPS.map(group => {
-            const groupSkills = SKILL_ICONS.filter(s => s.category === group.key);
+            const groupSkills = SKILL_ICONS.filter(s => s.group === group.id);
             return (
-              <div key={group.key} className="skills-group">
+              <div key={group.id} className="skills-group">
                 <div
                   className="skills-group-label"
                   style={{
