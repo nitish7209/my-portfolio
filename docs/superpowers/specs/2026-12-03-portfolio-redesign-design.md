@@ -151,8 +151,11 @@ skills). Don't add anything not in it or not already on the site.
   the site, `RESUMES`, the WebMCP tool and `llms.txt`. The Backend PDF files in `public/` are deleted.
 - **Email:** `nitish.kumar.cs57@gmail.com` everywhere (`lib/site.js`, JSON-LD, footer, about, `llms.txt`,
   `CLAUDE.md`).
-- **Calsphere:** a consultant / employee cost calculator. Nitish will supply a 1–2 line description. Until then, the
-  card says "Cost calculator comparing consultant and employee costs" and drops the calendar wording.
+- **Calsphere:** a placement payout calculator for consulting firms. A consultancy places a candidate at a client
+  company. Calsphere works out the split of the billing: what the consultant takes home, their incentives, and the
+  consultancy's cut. Card copy: "Placement payout calculator for consulting firms. Splits each client billing into
+  the consultant's pay, incentives and the consultancy's margin." Tags: keep the current ones (React, MongoDB, Express, REST API). Drop all
+  calendar wording.
 
 ## Builder's calls (made by the designer, open to correction)
 
