@@ -9,4 +9,8 @@ describe("static export", () => {
     const h = html("index.html");
     expect(h).not.toMatch(/<(h1|h2|p)[^>]*style="[^"]*(opacity:\s*0|visibility:\s*hidden)/);
   });
+  it("hero text and metrics are in static HTML", () => {
+    const h = html("index.html");
+    ["Nitish Kumar", "DevOps Engineer", "Download DevOps CV", "50–60%", "Cloud cost cut", "&lt;1 hr"].forEach(s => expect(h).toContain(s));
+  });
 });

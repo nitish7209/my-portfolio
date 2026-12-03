@@ -109,7 +109,7 @@ export default function ProjectsBento({ t, dark }) {
   return (
     <>
       <style>{CSS}</style>
-      <section className="bento-section" ref={sectionRef}>
+      <section id="projects" className="bento-section" ref={sectionRef}>
         <div className="bento-inner">
           <div className="bento-header" data-reveal>
             <h2
