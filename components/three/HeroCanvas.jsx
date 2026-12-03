@@ -1,12 +1,16 @@
 "use client";
 // The only 3D export pages use. Always renders the static poster; after the
 // browser is idle it probes WebGL, picks a quality tier and (unless "static")
-// lazy-loads the live scene, cross-fading it over the poster.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+// lazy-loads the live scene, cross-fading it over the poster. Beside it (lg+)
+// a decorative `kubectl get pods -w` panel prints the scene's pod events; it
+// shows seeded "Running" lines in the static HTML and whenever the scene is
+// not live.
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { pickQuality } from "../../lib/quality";
 import { POSTER_SIZE } from "../../lib/heroScene";
 import useReducedMotion from "../motion/useReducedMotion";
+import KubectlPanel, { KUBECTL_LINES, SEED_LINES } from "./KubectlPanel";
 
 const ClusterCanvas = dynamic(() => import("./ClusterScene"), { ssr: false, loading: () => null });
 
@@ -15,7 +19,7 @@ const cx = (...c) => c.filter(Boolean).join(" ");
 
 const POSTER_SRC = "/hero/cluster-poster.svg";
 // Feather the edges so neither layer shows a hard rectangle against the page.
-const FEATHER = "radial-gradient(ellipse 72% 70% at 50% 50%, #000 62%, transparent 100%)";
+const FEATHER = "radial-gradient(ellipse 80% 78% at 55% 50%, #000 66%, transparent 100%)";
 
 function hasWebGL() {
   try {
@@ -57,6 +61,13 @@ export default function HeroCanvas({ className, stage = 0 }) {
   const [ready, setReady] = useState(false);
   const [lost, setLost] = useState(false);
   const [inView, setInView] = useState(true);
+  const [events, setEvents] = useState(SEED_LINES);
+  const eventId = useRef(0);
+  const onEvents = useCallback((list) => {
+    setEvents((prev) =>
+      [...prev, ...list.map((e) => ({ ...e, key: `ev-${eventId.current++}` }))].slice(-KUBECTL_LINES)
+    );
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,12 +100,8 @@ export default function HeroCanvas({ className, stage = 0 }) {
   const shown = live && ready;
 
   return (
-    <div
-      ref={wrap}
-      aria-hidden="true"
-      className={cx("relative overflow-hidden", className)}
-      style={{ maskImage: FEATHER, WebkitMaskImage: FEATHER }}
-    >
+    <div ref={wrap} aria-hidden="true" className={cx("relative", className)}>
+      <div className="absolute inset-0 overflow-hidden" style={{ maskImage: FEATHER, WebkitMaskImage: FEATHER }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- static export, decorative SVG poster */}
       <img
         src={POSTER_SRC}
@@ -117,6 +124,7 @@ export default function HeroCanvas({ className, stage = 0 }) {
             stage={stage}
             frameloop={inView ? "always" : "never"}
             onReady={() => setReady(true)}
+            onEvents={onEvents}
             onContextLost={() => {
               setReady(false);
               setLost(true);
@@ -124,6 +132,11 @@ export default function HeroCanvas({ className, stage = 0 }) {
           />
         </div>
       )}
+      </div>
+      <KubectlPanel
+        events={live ? events : SEED_LINES}
+        className="absolute bottom-[5%] left-[20%] hidden w-[23rem] max-w-[60%] lg:block"
+      />
     </div>
   );
 }
