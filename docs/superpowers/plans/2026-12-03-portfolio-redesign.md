@@ -881,3 +881,52 @@ Remove the "NOT Tailwind" note and Locomotive/Swiper. Document `lib/cluster.js`,
 - [ ] Run `npm run build && npm test && npm run test:build`. Expected: PASS. The bundle check from Task 5 Step 5 still holds.
 - [ ] Browser check, for the controller or the user: it reads at a glance as a Kubernetes cluster with labelled nodes and pods, and the terminal lines match the 3D events.
 - [ ] Commit with `git commit -m "Rebuild hero as isometric labelled cluster with kubectl panel"`
+
+---
+
+### Task 5c: Tech logos, observability block and Slack alerts (spec amendment 2)
+
+**Why:** user request. See the spec's "Amendment 2". This builds on Task 5b's layout and keeps every mechanism from Tasks 5 and 5b: lazy load, tiers, poster, context loss, off-screen pause, FirstFrame readiness, `stage`, the 250 ms health tick, KubectlPanel.
+
+**Files:**
+- Modify: `lib/cluster.js` (+ `tests/cluster.test.js`), `lib/heroScene.js`, `components/three/ClusterScene.jsx`, `components/three/HeroCanvas.jsx`, `scripts/make-poster.mjs`, `public/hero/cluster-poster.svg`
+- Create: `lib/alerts.js`, `tests/alerts.test.js`, `components/three/SlackAlert.jsx`, `public/icons/skills/slack.svg` (simple-icons)
+
+**Interfaces:**
+- `createCluster` additionally returns:
+  - `argocd: { id: "argocd", position }`
+  - `monitoring: { id: "monitoring", position }`
+  - `alertmanager: { id: "alertmanager", position }`
+  - extra `edges`: `["argocd", "control-plane"]`, `["monitoring", "alertmanager"]`
+  - `scrapes: [nodeId, "monitoring"][]`, one per node
+- `alertFor(pods, prevAlert, now) → { state: "firing"|"resolved"|null, alertname: "KubePodCrashLooping", pod, node, restarts, since } | null`. Pure.
+  - Fires when a pod enters `crashing`. `pod` is the crashing pod's name and `node` is its node id.
+  - `restarts` is deterministic (from the seeded name), from 3 to 9.
+  - Becomes `resolved` when that slot's replacement pod reaches `running`.
+  - Returns `null` once `resolved` has lasted 2500 ms.
+  - Only one alert exists at a time.
+- `<SlackAlert alert />`:
+  - HTML overlay, lg+ only, `aria-hidden="true"`, glass card
+  - Slack logo and `#prod-alerts` header, sender "Alertmanager", plus a timestamp
+  - FIRING shows a red left bar and `🔴 FIRING · KubePodCrashLooping`. RESOLVED shows a green left bar and `✅ RESOLVED`.
+  - Body: `<pod> on <node> · restarts: <n>`
+  - Slides in with a CSS transition, no Motion library. With reduced motion it appears instantly, but it only exists while the scene is live.
+  - Positioned so it covers neither the node labels nor the kubectl panel.
+- Logos in 3D are canvas textures drawn from the self-hosted SVGs, loaded via `Image`, and disposed on unmount. The monitoring block's graph is a small canvas texture redrawn on health ticks only. Scrape lines are dashed (`LineDashedMaterial`), with a faint cyan pulse moving node → monitoring.
+
+**Steps:**
+- [ ] Write `tests/alerts.test.js`:
+  - no alert while all pods are running
+  - firing at the crash checkpoint (6000), with the old pod name and its node
+  - still firing at 7800 (evicted) and 8400 (creating)
+  - resolved at 9300 (replacement Running)
+  - `null` at 11800
+  - restarts in 3..9 and deterministic
+
+  Extend `tests/cluster.test.js` for the new blocks, edges and scrapes. Run `npm test`. Expected: FAIL.
+- [ ] Implement `lib/alerts.js` and the `createCluster` additions. Run `npm test`. Expected: PASS.
+- [ ] Add the argocd, monitoring and alertmanager blocks with logo faces to the scene, along with the Kubernetes logo on the control-plane, the scrape lines and the graph. Re-solve camera preset 0 from the new layout bounds so nothing is clipped at 1024–1920 widths (keep Task 5b's fix-round framing approach). Add `SlackAlert` to `HeroCanvas`, fed through the same health-tick callback as KubectlPanel.
+- [ ] Regenerate the poster with the new blocks and logos. Inline the logo paths in the SVG, because external `<image>` refs don't load inside an `<img>` SVG. Keep it < 35 KB.
+- [ ] Run `npm run build && npm test && npm run test:build`. Expected: PASS. Three.js still appears only in the lazy chunk.
+- [ ] Browser check at 1024, 1440 and 1920: logos are crisp, nothing is clipped, and the Slack card goes FIRING → RESOLVED in sync with the kubectl panel and the pod in the scene.
+- [ ] Commit with `git commit -m "Add tech logos, observability block and Slack alerts to hero cluster"`

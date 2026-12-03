@@ -199,3 +199,20 @@ pods at all. Approved replacement:
 - Packets travel ingress → control-plane → pods along the connections.
 - Unchanged: the scroll-driven camera stages, quality tiers, lazy loading, poster fallback, reduced-motion behaviour,
   palette (green = running, red = crashing, cyan = traffic).
+
+## Amendment 2 (2026-12-03): tech logos and observability with Slack alerts
+
+Approved by Nitish:
+
+- **Tech logos on the cluster:**
+  - Kubernetes wheel on `control-plane`
+  - Argo CD logo on a new `argocd` block that syncs into the control-plane (GitOps pulses along that edge)
+  - Prometheus and Grafana logos on a new `monitoring` block
+  - Slack logo on the alert notification
+  - Logos are self-hosted SVGs (already in `public/icons/skills/`, plus `slack.svg` from simple-icons). Never fetched from a CDN at runtime.
+- **Observability loop:**
+  - Dashed "scrape" lines from each node to the `monitoring` block, which shows a live mini graph.
+  - When a pod crashes, the graph spikes red and an alert flows monitoring → alertmanager.
+  - A Slack-style notification for `#prod-alerts` slides in, sent by "Alertmanager", showing **FIRING** `KubePodCrashLooping` with the pod, the node and the restart count.
+  - Once the replacement pod is Running, the notification flips to **RESOLVED**, then hides after ~2.5 s.
+  - The notification stays in sync with the 3D scene and the kubectl panel.
