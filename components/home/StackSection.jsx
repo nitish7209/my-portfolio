@@ -19,6 +19,9 @@ const GROUPS = SKILL_GROUPS.map(g => ({
   skills: SKILL_ICONS.filter(s => s.group === g.id),
 }));
 
+// Panels with many tools get compact chips.
+const dense = g => g.skills.length > 6;
+
 export default function StackSection() {
   return (
     <section id="stack" className="relative isolate overflow-hidden px-4 py-24 sm:px-6 lg:py-32">
@@ -35,7 +38,7 @@ export default function StackSection() {
           </p>
         </SectionHeading>
 
-        <ul className="mt-14 grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {GROUPS.map(({ Mark, ...g }, gi) => (
             <li key={g.id} className="min-w-0">
               <GlassCard className="group flex h-full flex-col overflow-hidden p-6">
@@ -51,13 +54,14 @@ export default function StackSection() {
                 <h3 className="mt-3 text-lg font-medium tracking-[-0.02em]">{g.label}</h3>
                 <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{g.desc}</p>
 
-                {/* Chips anchor to the bottom so every panel in the grid lines
-                    up, whatever its tool count. */}
+                {/* Chips anchor to the bottom so panels in a row line up. Rows size
+                    to their own content (no auto-rows-fr), and the busiest panel
+                    uses compact chips so it doesn't stretch its row. */}
 
                 <Reveal as="ul" y={12} stagger={0.04} className="mt-auto flex flex-wrap gap-1.5 pt-6" aria-label={`${g.label} tools`}>
                   {g.skills.map(s => (
-                    <li key={s.id} data-reveal className="skill-chip inline-flex items-center gap-2 rounded-lg py-1 pl-1 pr-2.5">
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-white/70 dark:bg-white/[.06]">
+                    <li key={s.id} data-reveal className={`skill-chip inline-flex items-center rounded-lg ${dense(g) ? "gap-1.5 py-0.5 pl-0.5 pr-2" : "gap-2 py-1 pl-1 pr-2.5"}`}>
+                      <span className={`flex shrink-0 items-center justify-center rounded-md bg-white/70 dark:bg-white/[.06] ${dense(g) ? "size-5" : "size-6"}`}>
                         {/* Tiny static SVGs: next/image adds nothing here. */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -68,10 +72,10 @@ export default function StackSection() {
                           height={18}
                           loading="lazy"
                           decoding="async"
-                          className={s.custom ? "size-4" : "size-[18px]"}
+                          className={dense(g) ? "size-3.5" : s.custom ? "size-4" : "size-[18px]"}
                         />
                       </span>
-                      <span className="text-[13px] text-foreground/90">{s.name}</span>
+                      <span className={`${dense(g) ? "text-xs" : "text-[13px]"} text-foreground/90`}>{s.name}</span>
                     </li>
                   ))}
                 </Reveal>
