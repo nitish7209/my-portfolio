@@ -8,9 +8,9 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "border-border bg-muted text-muted-foreground",
-        live: "border-accent-live/30 bg-accent-live/10 text-accent-live",
-        flow: "border-flow/30 bg-flow/10 text-flow",
-        danger: "border-danger/30 bg-danger/10 text-danger",
+        live: "border-accent-live/30 bg-accent-live/[.08] text-live-ink",
+        flow: "border-flow/30 bg-flow/10 text-flow-ink",
+        danger: "border-danger/30 bg-danger/10 text-danger-ink",
       },
     },
     defaultVariants: { variant: "default" },

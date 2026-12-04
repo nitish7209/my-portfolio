@@ -39,9 +39,9 @@ export default function SlackAlert({ alert, last, time, className = "" }) {
             </div>
             <div className="mt-0.5 font-mono font-semibold">
               {firing ? (
-                <span className="text-rose-600 dark:text-rose-500">🔴 FIRING · {a.alertname}</span>
+                <span className="text-danger-ink">🔴 FIRING · {a.alertname}</span>
               ) : (
-                <span className="text-green-600 dark:text-accent-live">✅ RESOLVED · {a.alertname}</span>
+                <span className="text-live-ink">✅ RESOLVED · {a.alertname}</span>
               )}
             </div>
             {/* wraps before "restarts" rather than ever ellipsizing the count */}

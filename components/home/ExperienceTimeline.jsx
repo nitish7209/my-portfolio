@@ -74,11 +74,11 @@ export default function ExperienceTimeline() {
                   <div data-reveal className={right ? "md:col-start-2 md:pl-14" : "md:pr-14"}>
                     <GlassCard className="flex h-full flex-col p-6 sm:p-7">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                        <span className={job.current ? "text-accent-live" : undefined}>{job.period}</span>
+                        <span className={job.current ? "text-live-ink" : undefined}>{job.period}</span>
                         <span aria-hidden="true">·</span>
                         <span>{job.type}</span>
                         {job.current && (
-                          <span className="ml-auto rounded-full border border-accent-live/30 px-2 py-0.5 text-[10px] text-accent-live">
+                          <span className="ml-auto rounded-full border border-accent-live/30 px-2 py-0.5 text-[10px] text-live-ink">
                             current
                           </span>
                         )}

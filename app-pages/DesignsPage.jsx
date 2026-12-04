@@ -69,7 +69,7 @@ export function DesignsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-24 pt-16 sm:px-6 sm:pt-20">
       <header className="max-w-3xl">
-        <p className="mb-4 font-mono text-xs text-flow">{"// designs"}</p>
+        <p className="mb-4 font-mono text-xs text-flow-ink">{"// designs"}</p>
         <SplitText
           as="h1"
           by="line"
@@ -109,6 +109,7 @@ export function DesignsPage() {
                 {d.video ? (
                   <InViewVideo src={d.video} poster={d.poster} width={d.w} height={d.h} label={d.title} />
                 ) : (
+                  // eslint-disable-next-line @next/next/no-img-element -- static export (no image optimizer); responsive srcSet is hand-built
                   <img
                     src={d.src}
                     srcSet={srcSetFor(d.src)}

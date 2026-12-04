@@ -53,7 +53,7 @@ export default function ProjectFilter({ tabs, active, onChange, controls, reduce
               </m.span>
             )}
             <span>{tab.label}</span>
-            <span className={`font-mono text-[11px] tabular-nums ${selected ? "text-flow" : "text-muted-foreground/70"}`}>
+            <span className={`font-mono text-[11px] tabular-nums ${selected ? "text-flow-ink" : "text-muted-foreground/70"}`}>
               {tab.count}
             </span>
           </button>

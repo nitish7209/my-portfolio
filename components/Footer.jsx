@@ -20,7 +20,7 @@ export default function Footer() {
       <div className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr]">
           <div>
-            <p className="font-mono text-xs text-flow">{"// nitish.yaml"}</p>
+            <p className="font-mono text-xs text-flow-ink">{"// nitish.yaml"}</p>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
               {SITE.jobTitle}. {SITE.location}.
             </p>

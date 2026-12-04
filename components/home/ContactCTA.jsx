@@ -47,7 +47,7 @@ function CopyEmail() {
       onClick={copy}
       className="skill-chip inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs text-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flow"
     >
-      <span aria-hidden="true" className={state === "copied" ? "text-accent-live" : undefined}>{state === "copied" ? "✓" : "⧉"}</span>
+      <span aria-hidden="true" className={state === "copied" ? "text-live-ink" : undefined}>{state === "copied" ? "✓" : "⧉"}</span>
       <span aria-live="polite">{state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy"}</span>
     </button>
   );
@@ -63,7 +63,7 @@ export default function ContactCTA() {
       <div className="mx-auto max-w-6xl">
         <GlassCard className="flex flex-col p-7 sm:p-12 lg:p-16">
           <p className="font-mono text-xs text-muted-foreground">
-            <span className="text-accent-live">$</span> kubectl apply -f <span className="text-flow">hire-nitish.yaml</span>
+            <span className="text-live-ink">$</span> kubectl apply -f <span className="text-flow-ink">hire-nitish.yaml</span>
           </p>
 
           <SplitText

@@ -117,7 +117,7 @@ export default function Loader({ onReveal, onDone }) {
           </div>
           <div className="min-h-[8.5rem] px-4 py-4">
             <div className="whitespace-nowrap">
-              <span className="text-flow">$</span>{" "}
+              <span className="text-flow-ink">$</span>{" "}
               <span className="boot-cmd text-foreground">{CMD}</span>
               <span className="boot-caret-wrap">
                 <span className="ml-0.5 animate-[bootBlink_1s_steps(1)_infinite] inline-block h-[1.1em] w-[0.55em] translate-y-[0.2em] bg-flow/80 motion-reduce:animate-none" />
@@ -126,7 +126,7 @@ export default function Loader({ onReveal, onDone }) {
             {LINES.map(l => (
               <div
                 key={l.text}
-                className={`boot-line ${l.ready ? "text-accent-live" : "text-muted-foreground"}`}
+                className={`boot-line ${l.ready ? "text-live-ink" : "text-muted-foreground"}`}
                 style={{ animationDelay: `${l.at}ms` }}
               >
                 {l.text}

@@ -9,7 +9,7 @@
 // the scene's alert; it only exists while the scene is live.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import { pickQuality } from "../../lib/quality";
+import { isSoftwareRenderer, pickQuality } from "../../lib/quality";
 import { POSTER_SIZE } from "../../lib/heroScene";
 import useReducedMotion from "../motion/useReducedMotion";
 import KubectlPanel, { KUBECTL_LINES, SEED_LINES } from "./KubectlPanel";
@@ -20,26 +20,33 @@ const ClusterCanvas = dynamic(() => import("./ClusterScene"), { ssr: false, load
 // Plain class join (not cn/tailwind-merge) keeps this initial-bundle file tiny.
 const cx = (...c) => c.filter(Boolean).join(" ");
 
+// Both posters are in the HTML; CSS shows the one matching html.light /
+// html.dark (no JS theme read, so no hydration mismatch). The light one is
+// lazy: display:none lazy images are not fetched, so dark visitors skip it.
 const POSTER_SRC = "/hero/cluster-poster.svg";
+const POSTER_LIGHT_SRC = "/hero/cluster-poster-light.svg";
 // Feather the edges so neither layer shows a hard rectangle against the page.
 const FEATHER = "radial-gradient(ellipse 80% 78% at 55% 50%, #000 66%, transparent 100%)";
 
-function hasWebGL() {
+// { webgl, softwareGL }: probes a throwaway context and reads its renderer.
+function probeWebGL() {
   try {
     const canvas = document.createElement("canvas");
     const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
-    if (!gl) return false;
+    if (!gl) return { webgl: false, softwareGL: false };
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
     gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return true;
+    return { webgl: true, softwareGL: isSoftwareRenderer(renderer) };
   } catch {
-    return false;
+    return { webgl: false, softwareGL: false };
   }
 }
 
 function detectTier() {
   const mq = (q) => window.matchMedia(q).matches;
   return pickQuality({
-    webgl: hasWebGL(),
+    ...probeWebGL(),
     reducedMotion: mq("(prefers-reduced-motion: reduce)"),
     coarsePointer: mq("(pointer: coarse)"),
     cores: navigator.hardwareConcurrency ?? 4,
@@ -124,10 +131,25 @@ export default function HeroCanvas({ className, stage = 0 }) {
         height={POSTER_SIZE.height}
         alt=""
         loading="eager"
+        fetchPriority="high"
         decoding="async"
         draggable={false}
         className={cx(
-          "absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-700",
+          "absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-700 light:hidden",
+          shown ? "opacity-0" : "opacity-100"
+        )}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- static export, decorative SVG poster */}
+      <img
+        src={POSTER_LIGHT_SRC}
+        width={POSTER_SIZE.width}
+        height={POSTER_SIZE.height}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        className={cx(
+          "absolute inset-0 hidden h-full w-full select-none object-cover transition-opacity duration-700 light:block",
           shown ? "opacity-0" : "opacity-100"
         )}
       />

@@ -162,7 +162,7 @@ export default function NavBar() {
           <Link
             href="/"
             onClick={close}
-            aria-label="Nitish Kumar, home"
+            aria-label="NK, Nitish Kumar, home"
             className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold tracking-tight text-background"
           >
             NK
@@ -228,7 +228,7 @@ export default function NavBar() {
       >
         <nav aria-label="Mobile" className="flex h-full flex-col justify-center px-6 pb-16 pt-24">
           <p
-            className={`mb-6 font-mono text-xs text-flow transition-opacity duration-300 motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0"}`}
+            className={`mb-6 font-mono text-xs text-flow-ink transition-opacity duration-300 motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0"}`}
           >
             {"// navigate"}
           </p>
@@ -246,7 +246,7 @@ export default function NavBar() {
                       open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
                     } ${active ? "text-foreground" : "text-muted-foreground"}`}
                   >
-                    <span className="font-mono text-xs tracking-normal text-flow">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-xs tracking-normal text-flow-ink">{String(i + 1).padStart(2, "0")}</span>
                     {r.label}
                   </Link>
                 </li>

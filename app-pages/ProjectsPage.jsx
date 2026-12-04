@@ -59,7 +59,7 @@ export function ProjectsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-24 pt-16 sm:px-6 sm:pt-20">
       <header className="max-w-3xl">
-        <p className="mb-4 font-mono text-xs text-flow">{"// projects"}</p>
+        <p className="mb-4 font-mono text-xs text-flow-ink">{"// projects"}</p>
         <SplitText
           as="h1"
           by="line"
@@ -77,10 +77,10 @@ export function ProjectsPage() {
           <ProjectFilter tabs={TABS} active={tab} onChange={select} controls={GRID_ID} reduced={reduced} />
         </div>
 
+        {/* the tabpanel role sits on a wrapper: on the ul it would strip the
+            list semantics from the cards */}
+        <div id={GRID_ID} role="tabpanel" aria-labelledby={`project-tab-${tab}`}>
         <ul
-          id={GRID_ID}
-          role="tabpanel"
-          aria-labelledby={`project-tab-${tab}`}
           className="relative mt-8 grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
         >
           {/* initial={false}: cards in the static HTML render visible; only
@@ -97,11 +97,12 @@ export function ProjectsPage() {
                 exit={{ opacity: 0, scale: 0.96, transition: reduced ? instant : { duration: 0.2 } }}
                 transition={reduced ? instant : { layout: { duration: 0.4, ease: EASE } }}
               >
-                <ProjectCard project={p} />
+                <ProjectCard project={p} headingLevel={2} />
               </m.li>
             ))}
           </AnimatePresence>
         </ul>
+        </div>
       </LazyMotion>
     </div>
   );

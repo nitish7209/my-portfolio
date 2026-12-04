@@ -21,7 +21,7 @@ function Section({ eyebrow, title, reveal = true, children }) {
   return (
     <Wrapper {...wrapperProps} aria-label={title}>
       <GlassCard className="p-6 sm:p-8">
-        <p className="font-mono text-xs text-flow">{`// ${eyebrow}`}</p>
+        <p className="font-mono text-xs text-flow-ink">{`// ${eyebrow}`}</p>
         <h2 className="mt-2 text-2xl font-medium tracking-[-0.03em]">{title}</h2>
         <div className="mt-5">{children}</div>
       </GlassCard>
@@ -44,7 +44,7 @@ function ArchitectureFlow({ steps }) {
         return (
           <li key={step} data-reveal className="flex flex-col items-stretch">
             {i > 0 && (
-              <span aria-hidden="true" className="flex h-9 justify-center text-flow">
+              <span aria-hidden="true" className="flex h-9 justify-center text-flow-ink">
                 <svg viewBox="0 0 12 36" width="12" height="36" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="M6 0v32" strokeDasharray="3 3" />
                   <path d="M1.5 28 6 34l4.5-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -52,7 +52,7 @@ function ArchitectureFlow({ steps }) {
               </span>
             )}
             <div className="flex items-start gap-4 rounded-xl border border-flow/30 bg-flow/[.04] px-4 py-3.5 sm:px-5">
-              <span className="mt-0.5 shrink-0 rounded-md border border-flow/40 px-1.5 py-0.5 font-mono text-[11px] text-flow">
+              <span className="mt-0.5 shrink-0 rounded-md border border-flow/40 px-1.5 py-0.5 font-mono text-[11px] text-flow-ink">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <p className="min-w-0 text-sm leading-relaxed text-foreground/90 sm:text-[0.9375rem]">
@@ -79,7 +79,7 @@ export default function CaseStudy({ project }) {
 
       <header className="mt-10">
         <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-          <span className="text-flow">case study</span>
+          <span className="text-flow-ink">case study</span>
           <span aria-hidden="true"> · </span>{category}
           <span aria-hidden="true"> · </span>{project.year}
         </p>
@@ -96,7 +96,7 @@ export default function CaseStudy({ project }) {
 
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
           {project.live && (
-            <a href={project.live} target="_blank" rel="noopener noreferrer" className={`${LINK} text-foreground hover:text-accent-live`}>
+            <a href={project.live} target="_blank" rel="noopener noreferrer" className={`${LINK} text-foreground hover:text-live-ink`}>
               <span aria-hidden="true" className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent-live opacity-50" />
                 <span className="relative inline-flex size-2 rounded-full bg-accent-live" />

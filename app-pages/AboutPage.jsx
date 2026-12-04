@@ -35,7 +35,7 @@ export function AboutPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-24 pt-16 sm:px-6 sm:pt-20">
       <header className="max-w-4xl">
-        <p className="mb-4 font-mono text-xs text-flow">{"// about"}</p>
+        <p className="mb-4 font-mono text-xs text-flow-ink">{"// about"}</p>
         <SplitText
           as="h1"
           by="line"
@@ -94,7 +94,7 @@ export function AboutPage() {
 
       <section aria-labelledby="about-contact" className="mt-24">
         <Reveal>
-          <p className="mb-4 font-mono text-xs text-flow">{"// contact"}</p>
+          <p className="mb-4 font-mono text-xs text-flow-ink">{"// contact"}</p>
           <h2 id="about-contact" className="text-[clamp(2rem,4.5vw,3.25rem)] font-medium leading-none tracking-[-0.04em]">
             Get in touch
           </h2>
@@ -109,7 +109,7 @@ export function AboutPage() {
                 {...(download ? { download: true } : {})}
                 className="group flex items-center gap-4 py-5 transition-colors hover:text-foreground"
               >
-                <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-flow" />
+                <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-flow-ink" />
                 <span className="w-20 shrink-0 font-mono text-xs text-muted-foreground">{label}</span>
                 <span className="min-w-0 flex-1 truncate text-base text-foreground sm:text-lg">{value}</span>
                 <ArrowUpRight

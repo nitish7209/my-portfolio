@@ -2,6 +2,9 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
+/* next-themes puts .light on <html> in light mode (used for theme-specific
+   assets such as the hero poster, chosen in CSS to avoid hydration mismatch). */
+@custom-variant light (&:is(.light *));
 
 /* Design tokens. Light values here, dark overrides in .dark.
    Green (accent-live) is only for live/healthy things, cyan (flow) for data
@@ -16,6 +19,13 @@
   --accent-live: #16a34a;
   --flow: #0284c7;
   --danger: #e11d48;
+  /* Text-only shades of the accents: #16a34a / #0284c7 are 3.3:1 / 4.1:1 on
+     white, under WCAG AA for small text. Fills, dots and borders keep the
+     tokens above; text uses these (green-700 5.0:1, sky-700 5.9:1, rose-700
+     6.0:1; the 10% accent tints of badges need the extra margin). */
+  --live-ink: #15803d;
+  --flow-ink: #0369a1;
+  --danger-ink: #be123c;
   --glass-bg: rgba(9, 9, 11, 0.03);
   --glass-border: rgba(9, 9, 11, 0.1);
 
@@ -44,6 +54,9 @@
   --accent-live: #4cc38a;
   --flow: #38bdf8;
   --danger: #f43f5e;
+  --live-ink: var(--accent-live);
+  --flow-ink: var(--flow);
+  --danger-ink: var(--danger);
   --glass-bg: rgba(255, 255, 255, 0.04);
   --glass-border: rgba(255, 255, 255, 0.1);
 
@@ -70,6 +83,9 @@
   --color-accent-live: var(--accent-live);
   --color-flow: var(--flow);
   --color-danger: var(--danger);
+  --color-live-ink: var(--live-ink);
+  --color-flow-ink: var(--flow-ink);
+  --color-danger-ink: var(--danger-ink);
   --color-glass: var(--glass-bg);
   --font-sans: var(--font-geist), "Geist", -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;

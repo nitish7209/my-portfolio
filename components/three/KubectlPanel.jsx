@@ -8,10 +8,10 @@ export const KUBECTL_LINES = 6;
 export const SEED_LINES = seedEvents(4).map((e, i) => ({ ...e, key: `seed-${i}` }));
 
 const TONE = {
-  Running: "text-accent-live",
-  ContainerCreating: "text-flow",
-  CrashLoopBackOff: "text-rose-600 dark:text-rose-500",
-  Terminating: "text-rose-600/80 dark:text-rose-500/80",
+  Running: "text-live-ink",
+  ContainerCreating: "text-flow-ink",
+  CrashLoopBackOff: "text-danger-ink",
+  Terminating: "text-danger-ink dark:text-danger-ink/80",
 };
 
 const ROW = "grid grid-cols-[15ch_19ch_1fr] gap-x-2 whitespace-nowrap";
@@ -29,7 +29,7 @@ export default function KubectlPanel({ events = SEED_LINES, className = "" }) {
         <span className="size-2 rounded-full bg-black/15 dark:bg-white/15" />
         <span className="size-2 rounded-full bg-black/15 dark:bg-white/15" />
         <span className="ml-2 text-muted-foreground">
-          <span className="text-accent-live">$</span> kubectl get pods -w
+          <span className="text-live-ink">$</span> kubectl get pods -w
         </span>
       </div>
       <div className="px-3 py-2">

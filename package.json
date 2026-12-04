@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run --exclude tests/build-output.test.js",
-    "test:build": "vitest run tests/build-output.test.js"
+    "test:build": "vitest run tests/build-output.test.js",
+    "make-poster": "node --no-warnings scripts/make-poster.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

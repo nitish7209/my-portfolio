@@ -1,11 +1,14 @@
-// Generates public/hero/cluster-poster.svg: a static render of the hero
-// cluster (default seed, all pods Running) projected through the same camera
-// as stage 0 of the live scene, with the same geometry, labels and Lambert
-// face shading, so the poster -> canvas cross-fade lines up.
-//   node --no-warnings scripts/make-poster.mjs
-// Preview another camera stage (does not touch the shipped poster):
-//   PRESET=3 OUT=/tmp/stage3.svg node --no-warnings scripts/make-poster.mjs
+// Generates public/hero/cluster-poster.svg (dark palette) and
+// public/hero/cluster-poster-light.svg (light palette): static renders of the
+// hero cluster (default seed, all pods Running) projected through the same
+// camera as stage 0 of the live scene, with the same geometry, labels and
+// Lambert face shading, so the poster -> canvas cross-fade lines up.
+// HeroCanvas picks the variant with CSS (html.light), not JS.
+//   npm run make-poster        (works from any cwd)
+// Preview another camera stage / theme (does not touch the shipped posters):
+//   PRESET=3 THEME=light OUT=/tmp/stage3.svg node --no-warnings scripts/make-poster.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createCluster } from "../lib/cluster.js";
 import {
   ALERTMANAGER_SIZE,
@@ -38,7 +41,10 @@ import {
 } from "../lib/heroScene.js";
 
 const { width: W, height: H } = POSTER_SIZE;
-const C = PALETTE.dark;
+// Paths resolve from the repo root, whatever the cwd.
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+let C = PALETTE.dark; // set per theme by render()
+let DARK = true;
 const FONT = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // --- camera -----------------------------------------------------------------
@@ -96,7 +102,7 @@ function box(cx, y0, cz, w, h, d, color, edge, edgeOpacity = 0.9) {
 // significant. Truncation leaves every digit before the point untouched.
 const roundNumbers = (src) => src.replace(/(\.\d)\d+/g, "$1");
 function inlineLogo(name) {
-  const raw = readFileSync(`public${LOGOS[name]}`, "utf8");
+  const raw = readFileSync(`${ROOT}public${LOGOS[name]}`, "utf8");
   const open = [...raw.matchAll(/<svg\b[^>]*>/g)].at(-1);
   const vb = open[0].match(/viewBox="([^"]+)"/)[1].split(/[\s,]+/).map(Number);
   let body = raw.slice(open.index + open[0].length, raw.indexOf("</svg>", open.index));
@@ -111,6 +117,9 @@ function inlineLogo(name) {
 }
 
 // --- scene ------------------------------------------------------------------
+function render(theme) {
+C = PALETTE[theme];
+DARK = theme === "dark";
 const cluster = createCluster();
 const { nodes, pods, controlPlane, ingress, argocd, monitoring, alertmanager } = cluster;
 const out = [];
@@ -118,10 +127,10 @@ const out = [];
 // Traces + packets (on the ground, under everything).
 const { entry, toNodes, sync } = tracePaths(cluster);
 const paths = [entry, ...toNodes, sync];
-out.push(`<g fill="none" stroke="${C.trace}" stroke-opacity=".45" stroke-width="1.5">${paths.map((p) => `<polyline points="${poly(p)}"/>`).join("")}</g>`);
+out.push(`<g fill="none" stroke="${C.trace}" stroke-opacity="${DARK ? ".45" : ".55"}" stroke-width="1.5">${paths.map((p) => `<polyline points="${poly(p)}"/>`).join("")}</g>`);
 // Observability: dashed scrape lines node -> monitoring, alert route -> alertmanager.
 const obs = observabilityPaths(cluster);
-out.push(`<g fill="none" stroke="${C.trace}" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="5 4">${obs.scrapes.map((p) => `<polyline points="${poly(p)}"/>`).join("")}</g>`);
+out.push(`<g fill="none" stroke="${C.trace}" stroke-opacity="${DARK ? ".55" : ".75"}" stroke-width="1.4" stroke-dasharray="5 4">${obs.scrapes.map((p) => `<polyline points="${poly(p)}"/>`).join("")}</g>`);
 out.push(`<polyline points="${poly(obs.alert)}" fill="none" stroke="${C.edge}" stroke-opacity=".9" stroke-width="1.5"/>`);
 const packets = [];
 paths.forEach((p, pi) => {
@@ -129,10 +138,10 @@ paths.forEach((p, pi) => {
   const per = pi === 0 ? 3 : 2;
   for (let k = 0; k < per; k++) {
     const q = project(pathPoint(p, packetU(k, per, pi, 0, total), [0, 0, 0], total));
-    packets.push(`<circle cx="${f(q.x)}" cy="${f(q.y)}" r="4"/>`);
+    packets.push(`<circle cx="${f(q.x)}" cy="${f(q.y)}" r="${DARK ? 4 : 5}"/>`);
   }
 });
-out.push(`<g fill="${C.flow}" filter="url(#g)">${packets.join("")}</g>`);
+out.push(`<g fill="${C.packet}"${DARK ? ' filter="url(#g)"' : ""}>${packets.join("")}</g>`);
 
 // Blocks, back to front.
 const blocks = [];
@@ -207,7 +216,7 @@ function graphSvg() {
   }
   const ty = f3(base - span * GRAPH_THRESHOLD);
   return (
-    `<rect x="${GRAPH.x}" y="${GRAPH.y}" width="${GRAPH.w}" height="${GRAPH.h}" rx=".035" fill="#09090b" fill-opacity=".85" stroke="${C.edge}" stroke-width=".007"/>` +
+    `<rect x="${GRAPH.x}" y="${GRAPH.y}" width="${GRAPH.w}" height="${GRAPH.h}" rx=".035" fill="${DARK ? "#09090b" : "#ffffff"}" fill-opacity="${DARK ? ".85" : ".9"}" stroke="${C.edge}" stroke-width=".007"/>` +
     `<path d="M${f3(GRAPH.x + pad)} ${ty}H${f3(GRAPH.x + GRAPH.w - pad)}" stroke="${C.alert}" stroke-opacity=".55" stroke-width=".005" stroke-dasharray=".02 .015"/>` +
     `<path d="${bars.join("")}" fill="${C.running}"/>`
   );
@@ -218,8 +227,15 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" wid
   `<feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` +
   `<g font-family="${FONT}">${out.join("")}</g>` +
   `</svg>\n`;
+return svg;
+}
 
-const OUT = process.env.OUT ?? "public/hero/cluster-poster.svg";
-if (!process.env.OUT) mkdirSync("public/hero", { recursive: true });
-writeFileSync(OUT, svg);
-console.log(`${OUT} ${(Buffer.byteLength(svg) / 1024).toFixed(1)} KB`);
+const DEFAULT_OUT = { dark: "public/hero/cluster-poster.svg", light: "public/hero/cluster-poster-light.svg" };
+const themes = process.env.OUT ? [process.env.THEME ?? "dark"] : ["dark", "light"];
+mkdirSync(`${ROOT}public/hero`, { recursive: true });
+for (const theme of themes) {
+  const svg = render(theme);
+  const out = process.env.OUT ?? `${ROOT}${DEFAULT_OUT[theme]}`;
+  writeFileSync(out, svg);
+  console.log(`${process.env.OUT ?? DEFAULT_OUT[theme]} ${(Buffer.byteLength(svg) / 1024).toFixed(1)} KB`);
+}

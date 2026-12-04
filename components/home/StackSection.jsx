@@ -45,7 +45,7 @@ export default function StackSection() {
                   className="pointer-events-none absolute -right-6 top-1/2 -z-10 size-44 -translate-y-1/2 text-foreground/[.05] transition-colors duration-500 group-hover:text-flow/15"
                 />
                 <div className="flex items-center justify-between font-mono text-xs">
-                  <span className="text-flow">{`// ${g.id}`}</span>
+                  <span className="text-flow-ink">{`// ${g.id}`}</span>
                   <span className="text-muted-foreground">{String(gi + 1).padStart(2, "0")}</span>
                 </div>
                 <h3 className="mt-3 text-lg font-medium tracking-[-0.02em]">{g.label}</h3>

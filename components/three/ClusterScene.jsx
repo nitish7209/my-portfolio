@@ -398,7 +398,7 @@ function AlertLed({ position, simRef, colors, glow }) {
   );
 }
 
-function Packets({ paths, perPath, colors, glow }) {
+function Packets({ paths, perPath, colors, glow, scale = 1 }) {
   const ref = useRef(null);
   const list = useMemo(() => {
     const out = [];
@@ -410,7 +410,7 @@ function Packets({ paths, perPath, colors, glow }) {
     return out;
   }, [paths, perPath]);
   const scratch = useMemo(() => ({ obj: new Object3D(), p: [0, 0, 0] }), []);
-  const color = useMemo(() => new Color(colors.flow).multiplyScalar(glow ? LED_GLOW : 1), [colors, glow]);
+  const color = useMemo(() => new Color(colors.packet).multiplyScalar(glow ? LED_GLOW : 1), [colors, glow]);
 
   useFrame((state) => {
     const mesh = ref.current;
@@ -423,8 +423,8 @@ function Packets({ paths, perPath, colors, glow }) {
       pathPoint(e.path, u, p, e.total);
       // grow in / shrink out at the ends of a trace
       const s = Math.min(1, u / 0.06, (1 - u) / 0.06);
-      obj.position.set(p[0], p[1] + PACKET / 2, p[2]);
-      obj.scale.setScalar(Math.max(0.001, s));
+      obj.position.set(p[0], p[1] + (PACKET * scale) / 2, p[2]);
+      obj.scale.setScalar(Math.max(0.001, s) * scale);
       obj.updateMatrix();
       mesh.setMatrixAt(i, obj.matrix);
     }
@@ -696,10 +696,11 @@ export function ClusterScene({ quality = "high", dark = true, onEvents, onAlert 
       <directionalLight position={LIGHT.dir} intensity={LIGHT.direct * Math.PI} />
       <group ref={group}>
         <Traces paths={paths} color={colors.trace} opacity={dark ? 0.45 : 0.55} />
-        <Packets paths={paths} perPath={quality === "low" ? 1 : 2} colors={colors} glow={glow} />
+        {/* light mode has no bloom halo: slightly larger, deeper-blue packets */}
+        <Packets paths={paths} perPath={quality === "low" ? 1 : 2} colors={colors} glow={glow} scale={dark ? 1 : 1.3} />
         <ScrapeLines paths={obs.scrapes} color={colors.trace} opacity={dark ? 0.7 : 0.75} />
         {quality !== "low" && (
-          <PathPulses paths={obs.scrapes} speed={SCRAPE_SPEED} color={colors.flow} opacity={0.55} size={PACKET * 0.8} />
+          <PathPulses paths={obs.scrapes} speed={SCRAPE_SPEED} color={colors.packet} opacity={dark ? 0.55 : 0.85} size={PACKET * 0.8} />
         )}
         <Traces paths={obs.alert} color={colors.edge} opacity={0.9} />
         <PathPulses paths={obs.alert} perPath={2} speed={0.9} color={colors.alert} simRef={simRef} when="firing" />
@@ -771,9 +772,12 @@ export default function ClusterCanvas({
     <Canvas
       flat
       frameloop={frameloop}
-      dpr={[1, 2]}
+      dpr={quality === "low" ? [1, 1.5] : [1, 2]}
       camera={{ fov: CAMERA_FOV, position: CAMERA_PRESETS[0].position, near: 1, far: 200 }}
-      gl={{ antialias: !bloom, alpha: true, powerPreference: "default" }}
+      // R3F creates the renderer once, so gl options must not depend on the
+      // theme (a toggle would leave the first value in place). Native MSAA
+      // stays on; with bloom the composer multisamples its own target.
+      gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       style={{ pointerEvents: "none" }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener(
