@@ -1,6 +1,6 @@
 "use client";
 // Reveal: GSAP ScrollTrigger reveal for [data-reveal] descendants (or the
-// wrapper itself when it has none). Generalizes hooks/useReveal.js.
+// wrapper itself when it has none).
 // Content is visible in static HTML and hidden only once GSAP has loaded.
 import { useEffect, useRef } from "react";
 import { loadScrollTrigger } from "../../lib/gsap";

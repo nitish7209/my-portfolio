@@ -1,24 +1,21 @@
-"use client";
-// app/page.jsx — Home route: assembles all home sections.
-import { useSite } from "../components/SiteShell";
-
-import Hero          from "../components/home/Hero";
-import MetricsBand   from "../components/home/MetricsBand";
-import MarqueeBand   from "../components/MarqueeBand";
-import Experience    from "../components/Experience";
-import ProjectsBento from "../components/ProjectsBento";
-import SkillsGrid    from "../components/SkillsGrid";
+// app/page.jsx — Home route: assembles all home sections. Each section is
+// its own client component; this file stays a server component.
+import Hero               from "../components/home/Hero";
+import MetricsBand        from "../components/home/MetricsBand";
+import ExperienceTimeline from "../components/home/ExperienceTimeline";
+import FeaturedProjects   from "../components/home/FeaturedProjects";
+import StackSection       from "../components/home/StackSection";
+import ContactCTA         from "../components/home/ContactCTA";
 
 export default function Home() {
-  const { t, dark } = useSite();
   return (
     <>
       <Hero />
       <MetricsBand />
-      <MarqueeBand   t={t} />
-      <Experience    t={t} dark={dark} />
-      <ProjectsBento t={t} dark={dark} />
-      <SkillsGrid    t={t} dark={dark} />
+      <ExperienceTimeline />
+      <FeaturedProjects />
+      <StackSection />
+      <ContactCTA />
     </>
   );
 }

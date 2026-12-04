@@ -4,10 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ThemeToggle from "./ThemeToggle";
-import dynamic from "next/dynamic";
-
-// Loaded on first open — keeps Motion out of the initial bundle.
-const ResumeModal = dynamic(() => import("./ResumeModal"), { ssr: false });
+import { RESUME } from "../lib/site";
 
 const NAV_CSS = `
   .nav-root {
@@ -66,8 +63,6 @@ const NAV_CSS = `
 export default function NavBar({ dark, t }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
-  const [resumeOpen, setResumeOpen] = useState(false);
-  const [resumeUsed, setResumeUsed] = useState(false);
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 10);
@@ -107,18 +102,14 @@ export default function NavBar({ dark, t }) {
               </Link>
             ))}
 
-            <button onClick={() => { setResumeUsed(true); setResumeOpen(true); }} className="nav-resume"
-              onPointerEnter={() => import("./ResumeModal")} style={{ color: t.muted }}
+            <a href={RESUME.file} download className="nav-resume" style={{ color: t.muted }}
               onMouseOver={e => e.currentTarget.style.color = t.text}
-              onMouseOut={e => e.currentTarget.style.color = t.muted}>
-              Resume ↓
-            </button>
+              onMouseOut={e => e.currentTarget.style.color = t.muted}>Resume ↓</a>
 
             <ThemeToggle t={t} />
           </div>
         </div>
       </nav>
-      {resumeUsed && <ResumeModal open={resumeOpen} onClose={() => setResumeOpen(false)} t={t} />}
     </>
   );
 }

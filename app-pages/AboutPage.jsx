@@ -3,6 +3,7 @@
 import { EXPERIENCE } from "../lib/data";
 import { FaLinkedin, FaGithub } from "react-icons/fa";
 import { Mail, Phone } from "lucide-react";
+import { SITE } from "../lib/site";
 import { useYearsOfExperience } from "../hooks/useYearsOfExperience";
 
 const CSS = `
@@ -107,7 +108,7 @@ export function AboutPage({ t }) {
               <div className="about-list-title" style={{ color: t.dim }}>Contact</div>
               <div className="about-contact-item" style={{ color: t.muted }}>
                 <Mail size={16} style={{ color: t.dim }} />
-                <a href="mailto:nitish.kumar.cs57@mail.com" style={{ color: t.muted, textDecoration: 'none' }}>nitish.kumar.cs57@mail.com</a>
+                <a href={`mailto:${SITE.email}`} style={{ color: t.muted, textDecoration: 'none' }}>{SITE.email}</a>
               </div>
               <div className="about-contact-item" style={{ color: t.muted }}>
                 <Phone size={16} style={{ color: t.dim }} />

@@ -13,4 +13,30 @@ describe("static export", () => {
     const h = html("index.html");
     ["Nitish Kumar", "DevOps Engineer", "Download DevOps CV", "50–60%", "Cloud cost cut", "&lt;1 hr"].forEach(s => expect(h).toContain(s));
   });
+  it("home sections are in static HTML", () => {
+    const h = html("index.html");
+    ["CompletumHealth", "Vizualytic Data Solutions", "Three-Tier GCP Platform", "Radar", "Shipped to production",
+     "Let&#x27;s ship something reliable", "nitish.kumar.cs57@gmail.com", "Prometheus"].forEach(s => expect(h).toContain(s));
+    expect(h).not.toMatch(/swiper/i);
+  });
+  it("home sections carry the pipeline-rail ids in order", () => {
+    const h = html("index.html");
+    const pos = ["hero", "experience", "projects", "stack", "contact"].map(id => h.indexOf(`id="${id}"`));
+    pos.forEach(p => expect(p).toBeGreaterThan(-1));
+    expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+  });
+  it("every skill group is a panel with always-visible names", () => {
+    const h = html("index.html");
+    ["// cloud", "// k8s", "// cicd", "// iac", "// observability", "// dev", "Argo Workflows", "Loki"].forEach(s => expect(h).toContain(s));
+  });
+  it("has no resume popup and no stale email", () => {
+    ["index.html", "about.html", "projects.html"].forEach(f => {
+      const h = html(f);
+      expect(h).not.toContain("cs57@mail.com");
+      expect(h).not.toMatch(/ResumeModal|role="dialog"/);
+      // nav CV control is a direct download link
+      expect(h).toMatch(/<a[^>]*href="\/resume\/Nitish_Kumar_DevOps_CV\.pdf"[^>]*download[^>]*>(Resume|CV) ↓<\/a>/);
+    });
+    expect(existsSync("components/ResumeModal.jsx")).toBe(false);
+  });
 });

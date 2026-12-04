@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FaLinkedin, FaGithub } from "react-icons/fa";
 import { Mail, Phone } from "lucide-react";
+import { SITE } from "../lib/site";
 
 export default function Footer({ t }) {
   return (
@@ -77,7 +78,7 @@ export default function Footer({ t }) {
               Contact
             </div>
             <a
-              href="mailto:nitish.kumar.cs57@mail.com"
+              href={`mailto:${SITE.email}`}
               style={{
                 display: "flex", alignItems: "center", gap: 8,
                 fontSize: 13, color: t.muted, textDecoration: "none",
@@ -85,7 +86,7 @@ export default function Footer({ t }) {
               }}
             >
               <Mail size={14} />
-              nitish.kumar.cs57@mail.com
+              {SITE.email}
             </a>
             <a
               href="tel:+917294002072"
