@@ -57,7 +57,7 @@ export default function ContactCTA() {
   return (
     <section id="contact" className="relative isolate overflow-hidden px-4 py-24 sm:px-6 lg:py-32">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute left-1/2 top-1/2 h-[34rem] w-[60rem] max-w-[140vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--accent-live)_12%,transparent),transparent)]" />
+        <div className="absolute left-1/2 top-1/2 h-[34rem] w-[60rem] max-w-[140vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--flow)_10%,transparent),transparent)]" />
       </div>
 
       <div className="mx-auto max-w-6xl">
@@ -76,7 +76,7 @@ export default function ContactCTA() {
           <div className="mt-12 flex flex-wrap items-center gap-3">
             <a
               href={`mailto:${SITE.email}`}
-              className="min-w-0 break-all text-lg font-medium tracking-[-0.02em] underline decoration-border decoration-1 underline-offset-[6px] transition-colors hover:decoration-accent-live sm:text-2xl"
+              className="min-w-0 break-all text-lg font-medium tracking-[-0.02em] underline decoration-border decoration-1 underline-offset-[6px] transition-colors hover:decoration-flow sm:text-2xl"
             >
               {SITE.email}
             </a>

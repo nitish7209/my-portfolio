@@ -24,14 +24,14 @@ export default function StackSection() {
     <section id="stack" className="relative isolate overflow-hidden px-4 py-24 sm:px-6 lg:py-32">
       {/* Ambient light for the glass to frost. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute left-[8%] top-[30%] size-[28rem] rounded-full bg-accent-live/[.07] blur-[110px]" />
+        <div className="absolute left-[8%] top-[30%] size-[28rem] rounded-full bg-flow/[.06] blur-[110px]" />
         <div className="absolute bottom-[5%] right-[6%] size-[32rem] rounded-full bg-flow/[.08] blur-[120px]" />
       </div>
 
       <div className="mx-auto max-w-6xl">
         <SectionHeading eyebrow="stack" title="The toolchain behind the uptime.">
           <p className="max-w-sm font-mono text-xs leading-relaxed text-muted-foreground md:text-right">
-            {SKILL_ICONS.length} tools · {SKILL_GROUPS.length} layers · all used in production
+            {SKILL_ICONS.length} tools · {SKILL_GROUPS.length} layers
           </p>
         </SectionHeading>
 

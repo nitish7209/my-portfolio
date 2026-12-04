@@ -11,10 +11,12 @@ import SectionHeading from "./SectionHeading";
 import ProjectCard from "../projects/ProjectCard";
 import { useReducedMotion } from "../motion/useReducedMotion";
 import { loadScrollTrigger } from "../../lib/gsap";
+import { getLenis } from "../SmoothScroll";
 import { PROJECTS } from "../../lib/data";
 
 const FEATURED = PROJECTS.filter(p => p.featured).sort((a, b) => a.featured - b.featured);
-const WIDE = "(min-width: 1024px) and (pointer: fine)";
+// Short viewports (e.g. 1366×768) would clip the pinned cards: stack them.
+const WIDE = "(min-width: 1024px) and (min-height: 760px) and (pointer: fine)";
 
 function useHorizontal() {
   const reduced = useReducedMotion();
@@ -43,6 +45,7 @@ export default function FeaturedProjects() {
   const pinRef = useRef(null);
   const trackRef = useRef(null);
   const barRef = useRef(null);
+  const hashFixed = useRef(false);
 
   useEffect(() => {
     if (!horizontal) return;
@@ -70,6 +73,19 @@ export default function FeaturedProjects() {
           .fromTo(barRef.current, { scaleX: 0 }, { scaleX: 1, ease: "none" }, 0);
       }, pinRef);
       ScrollTrigger.refresh();
+      // The pin spacer changed the page height after the browser jumped to
+      // the URL hash, so deep links (#projects, #stack, #contact) land wrong.
+      // Re-apply the hash once per mount.
+      if (!hashFixed.current) {
+        hashFixed.current = true;
+        const id = decodeURIComponent(window.location.hash.slice(1));
+        const target = id ? document.getElementById(id) : null;
+        if (target) {
+          const lenis = getLenis();
+          if (lenis) lenis.scrollTo(target, { immediate: true, force: true });
+          else target.scrollIntoView({ behavior: "instant", block: "start" });
+        }
+      }
     });
     return () => {
       active = false;
@@ -105,7 +121,7 @@ export default function FeaturedProjects() {
           <div className="mx-auto mt-10 flex w-full max-w-6xl items-center gap-4 px-6 font-mono text-[11px] text-muted-foreground">
             <span>scroll</span>
             <div aria-hidden="true" className="h-px flex-1 bg-border">
-              <div ref={barRef} className="h-full origin-left bg-gradient-to-r from-accent-live to-flow" />
+              <div ref={barRef} className="h-full origin-left bg-gradient-to-r from-flow/40 to-flow" />
             </div>
             <span>{String(FEATURED.length).padStart(2, "0")} projects</span>
           </div>

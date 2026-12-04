@@ -39,4 +39,8 @@ describe("static export", () => {
     });
     expect(existsSync("components/ResumeModal.jsx")).toBe(false);
   });
+  it("home copy makes no unsourced claims", () => {
+    const h = html("index.html");
+    expect(h).not.toMatch(/all used in production|on-call/i);
+  });
 });

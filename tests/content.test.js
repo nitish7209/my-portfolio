@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { SITE, RESUME } from "../lib/site";
 import { EXPERIENCE, PROJECTS, METRICS, SKILL_ICONS, SKILL_GROUPS, PROJECT_CATEGORIES } from "../lib/data";
@@ -66,5 +67,17 @@ describe("skills", () => {
   });
   it("lists observability tools", () => {
     expect(SKILL_ICONS.filter(s => s.group === "observability").map(s => s.name)).toEqual(expect.arrayContaining(["Prometheus", "Grafana", "Loki"]));
+  });
+  it("lists the confirmed clouds, AWS included", () => {
+    expect(SKILL_ICONS.filter(s => s.group === "cloud").map(s => s.name)).toEqual(expect.arrayContaining(["AWS", "Azure", "GCP"]));
+  });
+  it("self-hosts an icon for every skill", () => {
+    SKILL_ICONS.forEach(s => expect(existsSync(`public/icons/skills/${s.id}.svg`), s.id).toBe(true));
+  });
+  it("group blurbs stick to sourced claims", () => {
+    const desc = Object.fromEntries(SKILL_GROUPS.map(g => [g.id, g.desc]));
+    expect(desc.iac).toBe("Terraform-provisioned environments: setup cut from days to under an hour.");
+    expect(desc.observability).toBe("Prometheus, Grafana and Loki for metrics and logs.");
+    expect(desc.dev).toBe("Full-stack MERN apps delivered for freelance clients.");
   });
 });

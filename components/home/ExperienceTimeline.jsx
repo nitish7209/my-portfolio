@@ -49,14 +49,14 @@ export default function ExperienceTimeline() {
       <div className="mx-auto max-w-6xl">
         <SectionHeading eyebrow="experience" title="Keeping production boring.">
           <p className="max-w-sm text-sm leading-relaxed text-muted-foreground md:text-right">
-            Platforms, pipelines and on-call for real customers — from GitOps rollouts to a 50–60% cloud bill cut.
+            Platforms and pipelines for real customers — from GitOps rollouts to a 50–60% cloud bill cut.
           </p>
         </SectionHeading>
 
         <div ref={listRef} className="relative mt-16 lg:mt-20">
           {/* Track + scrubbed accent line. Mobile: left edge; desktop: centre. */}
           <div aria-hidden="true" className="absolute bottom-0 left-[5px] top-0 w-px bg-border md:left-1/2 md:-translate-x-1/2">
-            <div ref={lineRef} className="h-full w-full origin-top bg-gradient-to-b from-accent-live via-flow to-flow/0" />
+            <div ref={lineRef} className="h-full w-full origin-top bg-gradient-to-b from-flow via-flow/60 to-flow/0" />
           </div>
 
           <Reveal as="ol" className="relative flex flex-col gap-10 md:gap-6">
