@@ -43,4 +43,15 @@ describe("static export", () => {
     const h = html("index.html");
     expect(h).not.toMatch(/all used in production|on-call/i);
   });
+  it("emits case studies only for GCP and Radar", () => {
+    expect(existsSync("out/projects/three-tier-gcp-platform.html")).toBe(true);
+    expect(existsSync("out/projects/radar.html")).toBe(true);
+    expect(existsSync("out/projects/taskara.html")).toBe(false);
+    expect(html("projects/three-tier-gcp-platform.html")).toMatch(/Workload Identity Federation/);
+  });
+  it("projects page lists every project in static HTML", () => {
+    const h = html("projects.html");
+    ["Calsphere", "Placement payout calculator", "Ts-cloud", "Healthcare", "Kubernetes Dashboard"].forEach(s => expect(h).toContain(s));
+  });
+  it("sitemap includes case studies", () => expect(readFileSync("out/sitemap.xml", "utf8")).toContain("/projects/radar"));
 });

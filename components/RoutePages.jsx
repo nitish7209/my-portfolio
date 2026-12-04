@@ -8,5 +8,5 @@ import { ProjectsPage } from "../app-pages/ProjectsPage";
 import { DesignsPage }  from "../app-pages/DesignsPage";
 
 export function AboutRoute()    { return <AboutPage    t={useSite().t} />; }
-export function ProjectsRoute() { return <ProjectsPage t={useSite().t} />; }
+export function ProjectsRoute() { return <ProjectsPage />; }
 export function DesignsRoute()  { return <DesignsPage  t={useSite().t} />; }

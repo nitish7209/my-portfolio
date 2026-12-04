@@ -18,7 +18,8 @@ export function GET() {
   const projects = PROJECTS
     .map(p => {
       const link = p.live ? `[${p.title}](${p.live})` : p.repo ? `[${p.title}](${p.repo})` : p.title;
-      return `- ${link} (${p.year}): ${p.desc} Tech: ${p.tags.join(", ")}.`;
+      const study = p.caseStudy ? ` [Case study](${SITE_URL}${ROUTES.projects.path}/${p.slug})` : "";
+      return `- ${link} (${p.year}): ${p.desc} Tech: ${p.tags.join(", ")}.${study}`;
     })
     .join("\n");
 
