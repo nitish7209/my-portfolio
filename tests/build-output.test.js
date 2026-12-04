@@ -59,5 +59,11 @@ describe("static export", () => {
     expect(h).toMatch(/RGPV/);
     expect(html("index.html")).not.toMatch(/Great_Vibes|great-vibes/i);
   });
+  it("word-split headings keep a non-collapsing space between words", () => {
+    const h = html("index.html");
+    // SplitText (by word) puts U+00A0 inside each word mask; a plain space
+    // there would collapse and run the words together.
+    ["Keeping", "production", "Let&#x27;s", "ship"].forEach(w => expect(h).toContain(`${w}</span>\u00a0</span>`));
+  });
   it("sitemap includes case studies", () => expect(readFileSync("out/sitemap.xml", "utf8")).toContain("/projects/radar"));
 });

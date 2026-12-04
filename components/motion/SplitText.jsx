@@ -6,13 +6,12 @@
 // stack. `play` (default true) holds the intro until the caller is ready.
 //
 // When it hides text:
-// - play false at mount (the hero under the loader): hidden at once, slides
-//   up when play turns true.
-// - play true at mount and already on screen on the first page load (e.g.
-//   the hero for a returning visitor): left alone. It is painted; hiding it
-//   to re-animate is the visible "snap".
-// - otherwise (below the fold, or after a navigation, when the route wipe
-//   covers the page): hidden and revealed on scroll.
+// - on screen on the first page load (e.g. the hero, under the loader or
+//   not): never. It is painted; hiding it to re-animate is the visible
+//   "snap" and risks LCP. The loader simply wipes away to reveal it.
+// - below the fold, or after a navigation (the route wipe covers the
+//   page): hidden, then revealed on scroll. If `play` is false at that
+//   point, the reveal waits until it turns true.
 //
 // Masks carry bottom padding cancelled by a negative margin, so descenders
 // (g, p, y) are not clipped by tight leading such as leading-[0.88].
@@ -48,8 +47,11 @@ export default function SplitText({ as: Tag = "h2", by = "word", className, dela
         const items = gsap.utils.toArray("[data-split-part]");
         if (!items.length) return;
 
+        // Already painted on screen on the first page load (the hero, with
+        // or without the loader over it): leave it, whatever `play` says.
+        // Hiding painted text makes it snap and risks LCP.
         const onScreen = el.getBoundingClientRect().top < window.innerHeight;
-        if (playRef.current && onScreen && !hasNavigated()) return;
+        if (onScreen && !hasNavigated()) return;
 
         gsap.set(items, { yPercent: HIDDEN });
         const arm = () => ScrollTrigger.create({
@@ -110,7 +112,7 @@ export default function SplitText({ as: Tag = "h2", by = "word", className, dela
           : parts.map((part, i) => (
               <span key={i} className={`inline-block overflow-hidden align-bottom ${MASK_PAD}`}>
                 <span data-split-part className="inline-block will-change-transform">{part}</span>
-                {i < parts.length - 1 ? " " : null}
+                {i < parts.length - 1 ? "\u00A0" : null}
               </span>
             ))}
       </span>

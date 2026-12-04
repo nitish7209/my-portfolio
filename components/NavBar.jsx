@@ -39,6 +39,8 @@ export default function NavBar() {
   const listRef      = useRef(null);
   const indicatorRef = useRef(null);
   const openRef      = useRef(false);
+  const menuRef      = useRef(null);
+  const menuButtonRef = useRef(null);
 
   // ── Sliding indicator ─────────────────────────────────────────────────
   const placeIndicator = useCallback(() => {
@@ -85,7 +87,9 @@ export default function NavBar() {
       travel = 0;
       setHidden(false);
     };
-    const onScroll = () => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
       const y = window.scrollY;
       const dy = y - lastY;
       lastY = y;
@@ -95,12 +99,15 @@ export default function NavBar() {
       if (travel > THRESHOLD) setHidden(true);
       else if (travel < -THRESHOLD) setHidden(false);
     };
+    // One measurement per frame, however many scroll events fire.
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener(NAV_HOLD_EVENT, onHold);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener(NAV_HOLD_EVENT, onHold);
+      cancelAnimationFrame(frame);
     };
   }, []);
 
@@ -115,16 +122,24 @@ export default function NavBar() {
     openRef.current = open;
     if (!open) return undefined;
     const root = document.documentElement;
+    const button = menuButtonRef.current;
     lockScroll(true);               // Lenis (desktop)
     root.style.overflow = "hidden"; // native scroll (touch, no Lenis)
+    // Only the pill and the menu stay interactive; focus moves into the menu.
+    const background = () => document.querySelectorAll("main, footer");
+    background().forEach(el => el.setAttribute("inert", ""));
+    menuRef.current?.querySelector("a")?.focus({ preventScroll: true });
     const onKey = e => { if (e.key === "Escape") setOpen(false); };
     const mq = window.matchMedia("(min-width: 640px)");
     const onWide = () => { if (mq.matches) setOpen(false); };
     window.addEventListener("keydown", onKey);
     mq.addEventListener("change", onWide);
     return () => {
-      lockScroll(false);
+      // The loader holds the scroll lock until it finishes; leave it to it.
+      if (!document.querySelector(".site-loader")) lockScroll(false);
       root.style.overflow = "";
+      background().forEach(el => el.removeAttribute("inert"));
+      button?.focus({ preventScroll: true });
       window.removeEventListener("keydown", onKey);
       mq.removeEventListener("change", onWide);
     };
@@ -187,6 +202,7 @@ export default function NavBar() {
             >CV ↓</a>
             <ThemeToggle />
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setOpen(o => !o)}
               aria-expanded={open}
@@ -203,6 +219,7 @@ export default function NavBar() {
 
       {/* Mobile menu: full-screen overlay under the pill, links stagger in. */}
       <div
+        ref={menuRef}
         id="site-menu"
         inert={!open}
         className={`fixed inset-0 z-[95] bg-background/95 backdrop-blur-xl transition-opacity duration-300 motion-reduce:transition-none sm:hidden ${

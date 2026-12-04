@@ -48,8 +48,8 @@ export function AboutPage() {
       <div className="mt-14 grid gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
         <Reveal className="flex max-w-2xl flex-col gap-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
           <p data-reveal>
-            I&apos;m <span className="text-foreground">{SITE.name}</span>, a {SITE.jobTitle} at Vizualytic Data
-            Solutions in Bengaluru. I build Kubernetes platforms, GitOps pipelines and Terraform-managed
+            I&apos;m <span className="text-foreground">{SITE.name}</span>, a {SITE.jobTitle} at Bengaluru-based
+            Vizualytic Data Solutions. I build Kubernetes platforms, GitOps pipelines and Terraform-managed
             infrastructure for production services.
           </p>
           <p data-reveal>

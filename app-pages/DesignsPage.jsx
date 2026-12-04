@@ -3,6 +3,7 @@
 // CSS-columns masonry; each tile reveals on scroll and zooms on hover.
 import { useEffect, useRef, useState } from "react";
 import Reveal from "../components/motion/Reveal";
+import { loadScrollTrigger } from "../lib/gsap";
 import SplitText from "../components/motion/SplitText";
 import { DESIGNS } from "../lib/data";
 
@@ -52,6 +53,18 @@ function InViewVideo({ src, poster, width, height, label }) {
 export function DesignsPage() {
   const [filter, setFilter] = useState("All");
   const filtered = filter === "All" ? DESIGNS : DESIGNS.filter(d => d.cat === filter);
+
+  // A filter change reflows the columns: re-measure so every tile's reveal
+  // trigger matches its new position and none stays hidden.
+  const firstFilter = useRef(true);
+  useEffect(() => {
+    if (firstFilter.current) { firstFilter.current = false; return undefined; }
+    let raf = 0;
+    loadScrollTrigger().then(({ ScrollTrigger }) => {
+      raf = requestAnimationFrame(() => ScrollTrigger.refresh());
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [filter]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-24 pt-16 sm:px-6 sm:pt-20">

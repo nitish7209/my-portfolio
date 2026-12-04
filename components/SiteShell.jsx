@@ -7,7 +7,6 @@
 // Pages are real routes (/, /about, /projects, /designs) so every page ships
 // as its own static HTML file that crawlers and AI agents can read.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 
 import { ROUTES } from "../lib/site";
@@ -21,9 +20,15 @@ import SmoothScroll   from "./SmoothScroll";
 import AgentTools     from "./AgentTools";
 
 // The wipe (and Motion with it) is only needed after the first navigation,
-// so it stays out of the initial bundle; it is prefetched when idle.
-const loadWipe  = () => import("./RouteWipe");
-const RouteWipe = dynamic(loadWipe, { ssr: false, loading: () => null });
+// so it stays out of the initial bundle; it is fetched when idle. Until it
+// has loaded, navigations simply get no wipe: rendering it late would let
+// the new page paint, then cover and uncover it.
+let RouteWipe = null;
+let wipePromise = null;
+const loadWipe = () => {
+  wipePromise ??= import("./RouteWipe").then(mod => { RouteWipe = mod.default; });
+  return wipePromise;
+};
 
 const SiteContext = createContext(null);
 
@@ -49,8 +54,10 @@ export default function SiteShell({ children }) {
   // Count client-side navigations (state adjusted during render, React's
   // pattern for deriving from a changing value). Only animate after the
   // first page: the initial HTML must paint fully visible for LCP.
-  const [nav, setNav] = useState({ path: pathname, count: 0 });
-  if (nav.path !== pathname) setNav({ path: pathname, count: nav.count + 1 });
+  // `wipe` is decided here, in the same render that commits the new route,
+  // so the panel is in the very first frame of the new page or not at all.
+  const [nav, setNav] = useState({ path: pathname, count: 0, wipe: false });
+  if (nav.path !== pathname) setNav({ path: pathname, count: nav.count + 1, wipe: RouteWipe !== null });
 
   // Layout effect: runs before any child's passive effect reads the flag.
   useLayoutEffect(() => {
@@ -60,10 +67,7 @@ export default function SiteShell({ children }) {
   // Fetch the wipe chunk and Motion's features while idle, so the first
   // navigation does not wait on the network.
   useEffect(() => {
-    const prefetch = () => {
-      loadWipe();
-      import("../lib/motionFeatures");
-    };
+    const prefetch = () => { loadWipe(); };
     if ("requestIdleCallback" in window) {
       const id = requestIdleCallback(prefetch, { timeout: 4000 });
       return () => cancelIdleCallback(id);
@@ -95,7 +99,7 @@ export default function SiteShell({ children }) {
           {children}
         </main>
 
-        {nav.count > 0 && <RouteWipe id={nav.count} />}
+        {nav.wipe && RouteWipe && <RouteWipe id={nav.count} />}
 
         <Footer />
       </div>
