@@ -35,6 +35,8 @@ export function ProjectsPage() {
 
   // Read ?tab= once on mount; unknown values fall back to All.
   useEffect(() => {
+    // Wrapped in a function on purpose: an inline setState here trips
+    // react-hooks/set-state-in-effect (same pattern as useReducedMotion).
     const readTab = () => {
       const fromUrl = new URLSearchParams(window.location.search).get("tab");
       if (fromUrl && isTab(fromUrl)) setTab(fromUrl);
@@ -79,10 +81,11 @@ export function ProjectsPage() {
           id={GRID_ID}
           role="tabpanel"
           aria-labelledby={`project-tab-${tab}`}
-          className="mt-8 grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+          className="relative mt-8 grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
         >
           {/* initial={false}: cards in the static HTML render visible; only
-              tab changes animate. Reduced motion: swap instantly. */}
+              tab changes animate. Reduced motion: swap instantly. The ul is
+              `relative` so popLayout's exiting (absolute) cards stay put. */}
           <AnimatePresence mode="popLayout" initial={false}>
             {shown.map(p => (
               <m.li

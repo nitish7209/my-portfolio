@@ -12,15 +12,20 @@ import { PROJECT_CATEGORIES } from "../../lib/data";
 const LINK = "inline-flex items-center gap-2 rounded-sm text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flow";
 const BACK = `${LINK} font-mono text-xs text-muted-foreground hover:text-foreground`;
 
-function Section({ eyebrow, title, children }) {
+// reveal={false}: the section is a plain wrapper, for content that owns its
+// own Reveal (Reveal's [data-reveal] query would otherwise also catch nested
+// items, and two Reveals would tween the same elements).
+function Section({ eyebrow, title, reveal = true, children }) {
+  const Wrapper = reveal ? Reveal : "section";
+  const wrapperProps = reveal ? { as: "section" } : {};
   return (
-    <Reveal as="section" aria-label={title}>
+    <Wrapper {...wrapperProps} aria-label={title}>
       <GlassCard className="p-6 sm:p-8">
         <p className="font-mono text-xs text-flow">{`// ${eyebrow}`}</p>
         <h2 className="mt-2 text-2xl font-medium tracking-[-0.03em]">{title}</h2>
         <div className="mt-5">{children}</div>
       </GlassCard>
-    </Reveal>
+    </Wrapper>
   );
 }
 
@@ -115,7 +120,7 @@ export default function CaseStudy({ project }) {
           <p className="leading-relaxed text-muted-foreground">{cs.problem}</p>
         </Section>
 
-        <Section eyebrow="architecture" title="Architecture">
+        <Section eyebrow="architecture" title="Architecture" reveal={false}>
           <ArchitectureFlow steps={cs.architecture} />
         </Section>
 
