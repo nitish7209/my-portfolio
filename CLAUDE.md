@@ -1,162 +1,149 @@
 @AGENTS.md
 
-# Nitish Kumar - Portfolio Documentation
+# Nitish Kumar - Portfolio
 
 ## Overview
-Modern, minimalist portfolio website for Nitish Kumar - MERN Stack Developer & DevOps Engineer.
+DevOps-first portfolio for Nitish Kumar, DevOps Engineer, aimed at DevOps
+hiring managers. The hero is a live isometric Kubernetes cluster (React Three
+Fiber) with a `kubectl get pods -w` panel and a Slack-style Alertmanager card;
+the home page reads as a deploy pipeline (commit → CI → registry → ArgoCD →
+GKE) told by a scroll-driven rail.
 
-## Tech Stack
-- **Framework:** Next.js 16.2.6 (App Router)
-- **React:** 19.2.4
-- **Styling:** Vanilla CSS with CSS-in-JS
-- **Fonts:** Geist & Geist Mono (Next.js fonts)
-- **Icons:** 
-  - react-icons (social media icons)
-  - lucide-react (UI icons)
-  - skillicons.dev + devicon + simple-icons (skill badges, self-hosted in public/icons/skills)
-- **Carousel:** Swiper.js
-- **Theme:** next-themes (dark/light mode)
-- **Animations:** GSAP (hero intro, cursor, ScrollTrigger reveals), Motion/Framer Motion (`motion/react` — resume modal, projects filter), CSS keyframes
-- **Smooth scroll:** Locomotive Scroll v5 (built on Lenis, pinned to the same `lenis` version) driven by GSAP's ticker — desktop only
-- **Accent:** signal green (`t.accent`) only on live things — availability dot, "Present" roles, live project links
+Next.js 16 static export (`output: "export"`, published from `out/` on
+Netlify). Every route is its own static HTML file, readable by crawlers and AI
+agents.
 
-## Project Structure
-Pages are real routes, so each one is exported as its own static HTML file
-(readable by crawlers and AI agents).
+## Tech stack
+- **Framework:** Next.js 16.2.6 (App Router, static export), React 19.2.4
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/postcss`) with design tokens in
+  `app/globals.css`; shadcn-style primitives in `components/ui` (cva)
+- **3D:** three, @react-three/fiber, @react-three/postprocessing (bloom), lazy
+  loaded only on capable desktops
+- **Motion:** GSAP + ScrollTrigger (reveals, pipeline rail), Motion
+  (`motion/react` via `LazyMotion`: projects filter), CSS keyframes (loader)
+- **Smooth scroll:** Lenis driven by GSAP's ticker, desktop only
+- **Theme:** next-themes, `attribute="class"` (`html.dark` / `html.light`),
+  default dark
+- **Fonts:** Geist and Geist Mono (`next/font`)
+- **Icons:** lucide-react (UI), react-icons (social), self-hosted skill/tool
+  logos in `public/icons/skills`
+- **Tests:** Vitest
+
+## Commands
+```bash
+npm run dev          # dev server (never measure performance here)
+npm run build        # static export to out/
+npm test             # unit tests (everything except the build-output test)
+npm run test:build   # checks out/ after a build (initial chunks, static HTML)
+npm run lint         # eslint; must end with no errors
+npm run make-poster  # regenerate public/hero/cluster-poster{,-light}.svg
+```
+Lighthouse: `npm run build && npx serve out -l 4173`, then
+`npx lighthouse http://localhost:4173/ [--preset=desktop]`.
+
+## Project structure
 ```
 /app
-  layout.js            # Root layout: fonts, metadata, JSON-LD, ThemeProvider, SiteShell
-  page.jsx             # Home route (Hero, Marquee, Experience, Projects, Skills)
-  about|projects|designs/page.jsx   # Routes with per-page metadata
-  robots.js, sitemap.js             # Generated at build (force-static)
-  llms.txt/route.js    # Markdown summary for LLMs, generated from lib/data.js
-  globals.css
+  layout.js              Root layout: fonts, metadata, JSON-LD, ThemeProvider, SiteShell,
+                         inline script for the loader-seen flag
+  page.jsx               Home (hero, metrics, experience, featured projects, stack, contact)
+  about|designs/page.jsx Routes with per-page metadata
+  projects/page.jsx      Projects grid with animated filters
+  projects/[slug]/       Case studies (generateStaticParams from lib/data.js)
+  robots.js, sitemap.js  Generated at build (force-static)
+  llms.txt/route.js      Markdown summary for LLMs, generated from lib/data.js
+  globals.css            Tokens (light in :root, dark in .dark), glass card, utilities
 
-/app-pages             # Page bodies (AboutPage, ProjectsPage, DesignsPage)
+/app-pages               Page bodies: AboutPage, ProjectsPage, DesignsPage
 
 /components
-  SiteShell.jsx        # Persistent shell + useSite() context ({ navigate, introDone }); RouteWipe after the first navigation
-  RoutePages.jsx       # Client bridges for the server route files
-  Loader.jsx           # Terminal-boot loader — decorative overlay, page is visible underneath
-  SmoothScroll.jsx     # Locomotive/Lenis + ScrollTrigger; exports lockScroll()
-  AgentTools.jsx       # WebMCP tools for AI agents (navigator.modelContext)
-  CursorFollower.jsx   # gsap.quickTo cursor (fine pointers only)
-  NavBar, Footer, Hero, ExperienceCarousel, Experience, MarqueeBand,
-  ProjectsBento, SkillsGrid, ResumeModal, ThemeToggle, theme-provider
+  SiteShell.jsx          Persistent shell + useSite() ({ navigate, introDone }); RouteWipe
+                         after the first client navigation
+  Loader.jsx             Terminal-boot loader (decorative overlay; page visible underneath)
+  SmoothScroll.jsx       Lenis + ScrollTrigger, desktop only, dynamic import
+  NavBar, Footer, ThemeToggle, CursorFollower, RouteWipe, RoutePages,
+  AgentTools (WebMCP tools for AI agents), theme-provider
+  three/                 The 3D hero
+    HeroCanvas.jsx       Only 3D export pages use. Renders the SVG poster (dark/light
+                         variant picked by CSS), probes WebGL when idle, picks a tier
+                         (lib/quality.js) and lazy-loads the scene over the poster.
+    ClusterScene.jsx     The R3F scene (never statically imported): blocks, pods,
+                         packets, labels, monitoring graph, bloom on "high" + dark
+    CameraRig.jsx        Camera presets per pipeline stage
+    KubectlPanel.jsx     `kubectl get pods -w` panel (seeded lines in static HTML)
+    SlackAlert.jsx       FIRING/RESOLVED Alertmanager card (live scene only)
+  home/                  Hero, PipelineRail (owns the stage ScrollTriggers), MetricsBand,
+                         ExperienceTimeline, FeaturedProjects, StackSection, ContactCTA,
+                         SectionHeading, CvLink / MagneticCvLink
+  projects/              ProjectCard, ProjectFilter, CaseStudy
+  ui/                    glass-card, badge, button, border-beam, magnetic, spotlight-card
+  motion/                Reveal ([data-reveal] ScrollTrigger reveals), SplitText, Counter,
+                         useReducedMotion
 
-/hooks                 # useTypewriter, useReveal (ScrollTrigger), useIsClient
 /lib
-  data.js              # All content data
-  site.js              # SITE_URL, identity, ROUTES, RESUME
-  gsap.js              # Lazy loaders for GSAP / ScrollTrigger
-  motionFeatures.js    # Lazy Motion features for <LazyMotion>
-/public/icons/skills   # Self-hosted skill icons
-/public/designs        # barba.webm (replaces a 1.3 MB GIF) + poster
+  data.js                ALL content: experience, projects (+ case studies), skills, designs
+  site.js                SITE_URL, identity, contact, ROUTES, RESUME
+  cluster.js             Seeded simulated cluster (nodes, pods in slots, control plane,
+                         ingress, argocd, monitoring) and stepHealth (crash/replace cycle)
+  heroScene.js           Single source of truth for the hero: geometry, camera presets,
+                         PALETTE (dark/light), LOGOS, lighting, label specs, trace paths.
+                         Shared by the scene and scripts/make-poster.mjs
+  quality.js             pickQuality → "high" | "low" | "static"; isSoftwareRenderer
+  podEvents.js           Pod snapshots → kubectl -w lines (seeded + live)
+  alerts.js              Alert derived from pods (firing / resolved / null) for SlackAlert
+  pipeline.js            Pipeline stages, one per home section (rail + camera)
+  gsap.js                Lazy loaders for GSAP / ScrollTrigger
+  motionFeatures*.js     Lazy Motion feature bundles (Max adds layout, /projects only)
+  navigation.js, tags.js, format.js, utils.js (cn, not for the home initial bundle)
+
+/scripts/make-poster.mjs Renders both hero posters from lib/heroScene.js (cwd-safe)
+/public/hero             cluster-poster.svg (dark), cluster-poster-light.svg
+/public/icons/skills     Self-hosted skill and tool logos
+/tests                   Vitest: lib modules, content, llms.txt, build output
 ```
 
-## Key Features
+## Content (source of truth: lib/data.js, lib/site.js)
+Edit content there only; pages, metadata, JSON-LD, sitemap and llms.txt read
+from them.
+- **Experience:** DevOps Engineer @ Vizualytic Data Solutions (current);
+  Freelance DevOps Engineer @ CompletumHealth; Freelance MERN Stack Developer
+- **Contact:** nitish.kumar.cs57@gmail.com,
+  LinkedIn https://www.linkedin.com/in/nitishkweb/, GitHub https://github.com/nitish7209
 
-### 1. Terminal-boot Loader
-- Types `$ kubectl apply -f nitish.yaml`, prints three lines ending in `✓ ready`, wipes up
-- Duration: ≤ 1.8 seconds, once per browser session, skippable (click / key / scroll)
-- No web font of its own (Geist Mono)
-
-### 2. Theme System
-- Dark/Light mode with next-themes
-- Custom ThemeToggle component with smooth animations
-- CSS variables for theming
-- Persistent theme preference
-
-### 3. Experience Carousel
-- Swiper.js implementation
-- Responsive breakpoints:
-  - Mobile: 1 card
-  - Tablet: 2 cards
-  - Desktop: 3 cards
-- Touch/swipe gestures
-- Auto-play (5s delay)
-- Navigation arrows (desktop)
-- Pagination dots
-
-### 4. Typewriter Effect
-- Alternates between roles:
-  - "MERN Stack Developer"
-  - "DevOps Engineer"
-- Custom hook implementation
-- Smooth typing animation
-
-### 5. Skills Grid
-- 22 technologies displayed
-- Icons from skillicons.dev + devicon
-- Hover animations
-- Custom icons for: Helm, Azure DevOps, Bash, Argo CD
-
-## Content Data
-
-### Experience
-- MERN Stack Developer @ Vizualytic (Jan 2024 - Present)
-- Freelance MERN Stack Developer (Nov 2023 - Present)
-- Freelance DevOps Engineer (Sept 2023 - Present)
-
-### Skills (22 total)
-React, Next.js, TypeScript, JavaScript, HTML, CSS, Tailwind CSS, Node.js, Express.js, MongoDB, MySQL, Git, Docker, Kubernetes, Helm, GitHub Actions, Azure DevOps, Azure, AWS, Terraform, Bash, Argo CD
-
-### Contact
-- Email: nitish.kumar.cs57@gmail.com
-- Phone: +91 7294002072
-- LinkedIn: https://www.linkedin.com/in/nitishkweb/
-- GitHub: https://github.com/nitish7209
-
-## Color Scheme
-
-### Dark Mode (Default)
-- Background: `#09090b`
-- Text: `#fafafa`
-- Muted: `#a1a1aa`
-- Dim: `#71717a`
-- Border: `#27272a`
-
-### Light Mode
-- Background: `#ffffff`
-- Text: `#09090b`
-- Muted: `#71717a`
-- Dim: `#a1a1aa`
-- Border: `#e4e4e7`
-
-## Performance Optimizations
-- Reduced loader time from 5.6s → 3.2s
-- Lazy loading for images
-- CSS-in-JS for component isolation
-- Optimized animations with CSS transforms
-- Minimal dependencies
-
-## Development Commands
-```bash
-npm run dev    # Start development server
-npm run build  # Build for production
-npm start      # Start production server
-```
-
-## Recent Updates
-1. ✅ Replaced "Full Stack Developer" with "MERN Stack Developer" throughout
-2. ✅ Added Swiper.js carousel for Experience section
-3. ✅ Implemented custom ThemeToggle with animations
-4. ✅ Added social icons (LinkedIn, GitHub) with react-icons
-5. ✅ Added contact information (email, phone) in About & Footer
-6. ✅ Removed Instagram, FastAPI, Redux from portfolio
-7. ✅ Added Helm, Azure DevOps, Bash, Argo CD skills
-8. ✅ Optimized loader timing (43% faster)
-9. ✅ Updated typewriter to show only 2 roles
+## Design system
+- Tokens in `app/globals.css`: light values in `:root`, dark in `.dark`.
+- Accents carry meaning: green (`accent-live`) = live/healthy, cyan (`flow`) =
+  data flow, red (`danger`) = failure. Light: #16a34a / #0284c7 / #e11d48;
+  dark: #4cc38a / #38bdf8 / #f43f5e.
+- Text in an accent colour uses the `*-ink` tokens (`text-live-ink`,
+  `text-flow-ink`, `text-danger-ink`): darker in light mode so small text
+  stays ≥ 4.5:1 on white. Fills, dots and borders use the base tokens.
+- `light:` Tailwind variant exists for theme-specific assets (e.g. the poster),
+  so they are chosen in CSS without a hydration mismatch.
+- Glass panels: `.glass-card` (`components/ui/glass-card.jsx`), `--gc-*` tokens
+  per theme.
 
 ## Performance rules
-- Run Lighthouse against `npm run build` output (e.g. `npx serve out`), never `next dev` — dev is unminified.
-- Keep GSAP, ScrollTrigger, Motion and Locomotive out of the initial bundle (dynamic imports via lib/gsap.js, LazyMotion, next/dynamic).
-- Never fade large hero text from opacity 0 — it delays LCP. Move it with transforms only.
+- Measure with Lighthouse against the build (`npx serve out`), never `next dev`.
+- Initial chunks must not contain `WebGLRenderer` (`tests/build-output.test.js`).
+  Only `HeroCanvas` touches 3D, through `next/dynamic` with `ssr: false`.
+- Hero tiers (`lib/quality.js`): no WebGL, software WebGL, reduced motion or
+  save-data → "static" (poster only, three never loads); coarse pointer or
+  ≤ 4 cores → "low" (no bloom, fewer pods, dpr ≤ 1.5); else "high".
+- Reduced motion shows the poster only.
+- Never fade hero text from opacity 0 (it delays LCP); move it with transforms.
+- `[data-reveal]` content stays visible in the static HTML; it is hidden only
+  once GSAP has loaded.
+- Keep GSAP, ScrollTrigger, Motion and Lenis out of the initial bundle
+  (lib/gsap.js, LazyMotion, dynamic imports). Lenis runs on desktop only.
+- No `cn()` / tailwind-merge in the home initial bundle (use a plain class join).
+- The loader is decorative: the page (including the hero h1) is visible
+  underneath it on first load.
 - `NEXT_PUBLIC_SITE_URL` (or Netlify's `URL`) sets canonical/sitemap/JSON-LD URLs.
 
-## Notes for AI Assistants
-- Project uses vanilla CSS, NOT Tailwind (despite having it in skills)
-- Skiper UI components require Tailwind, so custom implementations were used
-- Theme comes from next-themes; static HTML is always dark until hydration (see SiteShell)
-- Skill icons are self-hosted in public/icons/skills (originally from skillicons.dev / devicon / simple-icons)
-- Loader timing is critical for UX - keep under 2s; the key `nk-loader-seen` is shared by Loader.jsx and the inline script in layout.js
+## Notes for AI assistants
+- Read `node_modules/next/dist/docs/` before touching Next config or routes.
+- After changing hero geometry, palette or logos in lib/heroScene.js, run
+  `npm run make-poster` so the posters match the live scene.
+- The loader-seen key `nk-loader-seen` is shared by Loader.jsx and the inline
+  script in layout.js; keep the loader ≤ 1.8 s.

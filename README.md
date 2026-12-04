@@ -1,3 +1,9 @@
+# Nitish Kumar - DevOps portfolio
+
+**Stack:** Next.js 16 (static export) · React 19 · Tailwind CSS v4 · three.js / React Three Fiber · GSAP + Lenis · Motion · next-themes · Vitest · Netlify
+
+Tests: `npm test` (unit) and `npm run build && npm run test:build` (build output). See CLAUDE.md for structure and performance rules.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
@@ -16,7 +22,7 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+You can start editing the page by modifying `app/page.jsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
