@@ -6,6 +6,7 @@ import HeroCanvas from "../three/HeroCanvas";
 import SplitText from "../motion/SplitText";
 import CvLink, { CTA_BASE } from "./CvLink";
 import { useSite } from "../SiteShell";
+import { usePipelineStage } from "./PipelineRail";
 import { SITE } from "../../lib/site";
 
 // Same box as the magnetic version so the swap causes no layout shift.
@@ -16,6 +17,7 @@ const PITCH = "I build Kubernetes platforms, GitOps pipelines and cloud infrastr
 
 export default function Hero() {
   const { introDone } = useSite();
+  const stage = usePipelineStage();
 
   return (
     <section
@@ -30,7 +32,7 @@ export default function Hero() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-1/2 -z-10 aspect-square max-h-[80svh] min-h-[340px] w-full -translate-y-1/2 opacity-35 lg:inset-x-auto lg:right-0 lg:aspect-[16/10] lg:max-h-none lg:min-h-0 lg:w-[58%] lg:opacity-100"
       >
-        <HeroCanvas className="h-full w-full" />
+        <HeroCanvas className="h-full w-full" stage={stage} />
       </div>
       {/* Readability scrim: strong on mobile, only the left edge on desktop. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_30%_50%,var(--background)_20%,transparent_75%)] opacity-70 lg:bg-[linear-gradient(90deg,var(--background)_30%,transparent_60%)] lg:opacity-100" />

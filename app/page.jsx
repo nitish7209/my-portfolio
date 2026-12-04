@@ -6,16 +6,17 @@ import ExperienceTimeline from "../components/home/ExperienceTimeline";
 import FeaturedProjects   from "../components/home/FeaturedProjects";
 import StackSection       from "../components/home/StackSection";
 import ContactCTA         from "../components/home/ContactCTA";
+import { PipelineProvider } from "../components/home/PipelineRail";
 
 export default function Home() {
   return (
-    <>
+    <PipelineProvider>
       <Hero />
       <MetricsBand />
       <ExperienceTimeline />
       <FeaturedProjects />
       <StackSection />
       <ContactCTA />
-    </>
+    </PipelineProvider>
   );
 }
