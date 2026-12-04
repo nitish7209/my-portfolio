@@ -1,12 +1,12 @@
 // app/layout.js
-import { Geist, Geist_Mono, Great_Vibes } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "../components/theme-provider";
 import SiteShell from "../components/SiteShell";
 import { SITE, SITE_URL } from "../lib/site";
 import { SKILL_ICONS } from "../lib/data";
 
-// Runs before first paint: hides the signature loader for visitors who have
+// Runs before first paint: hides the terminal-boot loader for visitors who have
 // already seen it this session (see components/Loader.jsx).
 const loaderSeenScript =
   `try{if(sessionStorage.getItem("nk-loader-seen")==="1")document.documentElement.classList.add("loader-seen")}catch(e){}`;
@@ -19,14 +19,6 @@ const geist = Geist({
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
-});
-
-// Self-hosted + preloaded by next/font — replaces the render-blocking
-// fonts.googleapis.com @import the loader used to depend on.
-const greatVibes = Great_Vibes({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-signature",
 });
 
 export const metadata = {
@@ -84,6 +76,7 @@ const jsonLd = {
       email:      `mailto:${SITE.email}`,
       telephone:  SITE.phone,
       sameAs:     [SITE.linkedin, SITE.github],
+      address:    { "@type": "PostalAddress", addressLocality: "Dhanbad", addressCountry: "IN" },
       knowsAbout: SKILL_ICONS.map(s => s.name),
     },
   ],
@@ -96,7 +89,7 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: loaderSeenScript }} />
       </head>
       <body
-        className={`${geist.variable} ${geistMono.variable} ${greatVibes.variable}`}
+        className={`${geist.variable} ${geistMono.variable}`}
         suppressHydrationWarning
       >
         <script

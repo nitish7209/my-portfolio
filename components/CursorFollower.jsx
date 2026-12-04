@@ -3,6 +3,7 @@
 //
 // Dot + trailing ring cursor driven by gsap.quickTo — positions are written
 // straight to transforms, so there are no React re-renders per mouse move.
+// The ring grows over a, button and [data-cursor]. Fine pointers only.
 import { useEffect, useRef } from "react";
 import { loadGsap } from "../lib/gsap";
 
@@ -18,7 +19,7 @@ const CSS = `
     pointer-events: none;
     mix-blend-mode: difference;
     opacity: 0;
-    transition: opacity .3s ease, scale .2s ease;
+    transition: opacity .3s ease, scale .25s cubic-bezier(.22,1,.36,1), border-width .25s ease;
     will-change: transform;
   }
   .cursor-dot  { width: 8px;  height: 8px;  margin: -4px 0 0 -4px;   background: #fafafa; z-index: 9999; }
@@ -26,15 +27,15 @@ const CSS = `
 
   .cursor-visible .cursor-dot,
   .cursor-visible .cursor-ring { opacity: 1; }
-  .cursor-hover .cursor-dot  { scale: .5; }
-  .cursor-hover .cursor-ring { scale: 1.5; }
+  .cursor-hover .cursor-dot  { scale: 0; }
+  .cursor-hover .cursor-ring { scale: 1.75; border-width: 1px; }
 
   @media (hover: none), (pointer: coarse) {
     .cursor-dot, .cursor-ring { display: none; }
   }
 `;
 
-const CLICKABLE = "a, button, [role='button'], input, select, textarea, label, summary, [data-cursor='hover']";
+const CLICKABLE = "a, button, [role='button'], input, select, textarea, label, summary, [data-cursor]";
 
 export default function CursorFollower() {
   const rootRef = useRef(null);

@@ -1,153 +1,126 @@
 "use client";
 // app-pages/AboutPage.jsx
-import { EXPERIENCE } from "../lib/data";
+// Story (DevOps-first positioning) beside quick facts, then the contact list.
+// Facts come only from lib/data.js, lib/site.js and the experience bank.
 import { FaLinkedin, FaGithub } from "react-icons/fa";
-import { Mail, Phone } from "lucide-react";
-import { SITE } from "../lib/site";
-import { useYearsOfExperience } from "../hooks/useYearsOfExperience";
+import { ArrowUpRight, Download, Mail, Phone } from "lucide-react";
+import Reveal from "../components/motion/Reveal";
+import SplitText from "../components/motion/SplitText";
+import GlassCard from "../components/ui/glass-card";
+import { EXPERIENCE } from "../lib/data";
+import { RESUME, SITE } from "../lib/site";
 
-const CSS = `
-  @keyframes aboutFadeUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  .about-page { max-width: 1100px; margin: 0 auto; padding: 4rem 1.5rem 6rem; }
-  .about-top  { margin-bottom: 52px; animation: aboutFadeUp .55s both; }
-  .about-tag  { font-family: 'Geist Mono', monospace; font-size: 11px; margin-bottom: 10px; }
-  .about-h1   {
-    font-family: 'Geist', sans-serif; font-weight: 500;
-    letter-spacing: -.035em; line-height: 1; margin-bottom: 14px;
-  }
-  .about-sub  { font-family: 'Geist', sans-serif; font-weight: 400; letter-spacing: -.03em; }
+const current = EXPERIENCE.find(e => e.current && e.role.includes("DevOps"));
 
-  .about-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 4rem; margin-bottom: 5rem; }
-  .about-bq   { font-size: 16px; font-style: italic; line-height: 1.85; margin-bottom: 28px; padding-left: 20px; }
-  .about-p    { font-size: 15px; line-height: 1.9; margin-bottom: 18px; }
-  .about-socials { display: flex; gap: 10px; flex-wrap: wrap; }
-  .about-social  {
-    padding: 10px 16px; border-radius: 8px; font-size: 13px;
-    font-family: 'Geist', sans-serif; text-decoration: none;
-    transition: border-color .2s, color .2s, background-color .2s;
-    display: flex; align-items: center; gap: 8px;
-  }
-  .about-contact { margin-top: 32px; }
-  .about-contact-item {
-    display: flex; align-items: center; gap: 10px;
-    padding: 12px 0; font-size: 14px; line-height: 1.6;
-  }
+const FACTS = [
+  { k: "experience", v: "3 years" },
+  { k: "current",    v: `${current.role} · ${current.company}`, live: true },
+  { k: "based in",   v: "Dhanbad, India" },
+  { k: "open to",    v: "Remote / Bengaluru" },
+  { k: "education",  v: "B.Tech Computer Science, RGPV", sub: "2020–2024" },
+  { k: "notice",     v: "30 days" },
+];
 
-  .about-list-title { font-family: 'Geist Mono', monospace; font-size: 12px; margin-bottom: 16px; }
-  .about-list-item  {
-    font-size: 14px; padding: 11px 0; display: flex; gap: 10px; line-height: 1.6;
-  }
+const phoneLabel = SITE.phone.replace(/^\+91(\d{10})$/, "+91 $1");
 
-  @media(max-width:768px) { .about-grid { grid-template-columns: 1fr; } }
-`;
+const CONTACT = [
+  { label: "Email",    value: SITE.email,                   href: `mailto:${SITE.email}`, Icon: Mail },
+  { label: "Phone",    value: phoneLabel,                   href: `tel:${SITE.phone}`,    Icon: Phone },
+  { label: "LinkedIn", value: "in/nitishkweb",              href: SITE.linkedin,          Icon: FaLinkedin, external: true },
+  { label: "GitHub",   value: "nitish7209",                 href: SITE.github,            Icon: FaGithub,   external: true },
+  { label: "CV",       value: RESUME.label,                 href: RESUME.file,            Icon: Download,   download: true },
+];
 
-export function AboutPage({ t }) {
-  const years = useYearsOfExperience();
+export function AboutPage() {
   return (
-    <>
-      <style>{CSS}</style>
-      <div className="about-page">
-        <div className="about-top">
-          <div className="about-tag" style={{ color: t.dim }}>// about me</div>
-          <h1 className="about-h1" style={{ fontSize: "clamp(2.5rem,8vw,5.5rem)", color: t.text }}>
-            Hello,<br />I&apos;m Nitish Kumar
-          </h1>
-          <h2 className="about-sub" style={{ fontSize: "clamp(1.2rem,3vw,2rem)", color: t.muted }}>
-            MERN Stack Developer & DevOps Engineer.
-          </h2>
-        </div>
+    <div className="mx-auto max-w-6xl px-4 pb-24 pt-16 sm:px-6 sm:pt-20">
+      <header className="max-w-4xl">
+        <p className="mb-4 font-mono text-xs text-flow">{"// about"}</p>
+        <SplitText
+          as="h1"
+          by="line"
+          className="text-[clamp(2.5rem,7vw,5rem)] font-medium leading-[0.95] tracking-[-0.045em]"
+        >
+          {"Clusters, pipelines\n& reliability."}
+        </SplitText>
+      </header>
 
-        <div className="about-grid">
-          <div style={{ animation: "aboutFadeUp .55s .1s both" }}>
-            <blockquote
-              className="about-bq"
-              style={{ borderLeft: `2px solid ${t.border}`, color: t.muted }}
-            >
-              "I don&apos;t just code — I craft user-first digital experiences."
-            </blockquote>
-            <p className="about-p" style={{ color: t.muted }}>
-              With experience across product and platform teams, I combine frontend
-              engineering with DevOps to build scalable apps that are resilient in
-              production.
-            </p>
-            <p className="about-p" style={{ color: t.muted, marginBottom: 32 }}>
-              From building robust Node.js backends to deploying Kubernetes clusters,
-              I thrive at the intersection of development and operations — shipping
-              production-ready systems that scale with real users.
-            </p>
-            <div className="about-socials">
-              <a
-                href="https://www.linkedin.com/in/nitishkweb/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="about-social"
-                style={{ border: `1px solid ${t.border}`, color: t.muted }}
-                onMouseOver={e => { e.currentTarget.style.borderColor = t.muted; e.currentTarget.style.color = t.text; }}
-                onMouseOut={e => { e.currentTarget.style.borderColor = t.border; e.currentTarget.style.color = t.muted; }}
-              >
-                <FaLinkedin size={18} />
-                LinkedIn
-              </a>
-              <a
-                href="https://github.com/nitish7209"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="about-social"
-                style={{ border: `1px solid ${t.border}`, color: t.muted }}
-                onMouseOver={e => { e.currentTarget.style.borderColor = t.muted; e.currentTarget.style.color = t.text; }}
-                onMouseOut={e => { e.currentTarget.style.borderColor = t.border; e.currentTarget.style.color = t.muted; }}
-              >
-                <FaGithub size={18} />
-                GitHub
-              </a>
-            </div>
-            <div className="about-contact">
-              <div className="about-list-title" style={{ color: t.dim }}>Contact</div>
-              <div className="about-contact-item" style={{ color: t.muted }}>
-                <Mail size={16} style={{ color: t.dim }} />
-                <a href={`mailto:${SITE.email}`} style={{ color: t.muted, textDecoration: 'none' }}>{SITE.email}</a>
-              </div>
-              <div className="about-contact-item" style={{ color: t.muted }}>
-                <Phone size={16} style={{ color: t.dim }} />
-                <a href="tel:+917294002072" style={{ color: t.muted, textDecoration: 'none' }}>+91 7294002072</a>
-              </div>
-            </div>
-          </div>
+      <div className="mt-14 grid gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+        <Reveal className="flex max-w-2xl flex-col gap-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <p data-reveal>
+            I&apos;m <span className="text-foreground">{SITE.name}</span>, a {SITE.jobTitle} at Vizualytic Data
+            Solutions in Bengaluru. I build Kubernetes platforms, GitOps pipelines and Terraform-managed
+            infrastructure for production services.
+          </p>
+          <p data-reveal>
+            There I automated CI/CD with GitHub Actions for 60% less deployment effort and consistent daily
+            releases, run 3+ production services on Kubernetes with Helm, with zero-downtime rollouts and automated
+            rollback,
+            and cut environment setup from days to under an hour with Terraform. ArgoCD and Argo Workflows keep
+            cluster state declarative, with a full audit trail.
+          </p>
+          <p data-reveal>
+            Before that, as a freelance DevOps engineer for CompletumHealth, I cut cloud costs by 50–60%, hardened
+            security with least-privilege IAM, centralised secrets and vulnerability scanning, and ran HA
+            ClickHouse and Dagster on Kubernetes.
+          </p>
+          <p data-reveal>
+            Full-stack (MERN) development is a secondary strength. The projects page shows both sides.
+          </p>
+        </Reveal>
 
-          <div style={{ animation: "aboutFadeUp .55s .2s both" }}>
-            <div style={{ marginBottom: 32 }}>
-              <div className="about-list-title" style={{ color: t.dim }}>Quick Info</div>
-              {[
-                `${years} years of experience in MERN Stack Development`,
-                "Specialized in MERN stack (MongoDB, Express, React, Node.js)",
-                "Hands-on DevOps experience with Docker, Kubernetes & CI/CD pipelines",
-                "Freelance & Full-time project experience across industries",
-                "Strong focus on UI/UX, scalability, and performance optimization",
-              ].map(item => (
-                <div key={item} className="about-list-item" style={{ borderBottom: `1px solid ${t.border}`, color: t.muted }}>
-                  <span style={{ color: t.dim, flexShrink: 0 }}>→</span>{item}
+        <Reveal>
+          <GlassCard className="p-6 sm:p-7">
+            <h2 className="mb-5 font-mono text-xs text-muted-foreground">{"// quick facts"}</h2>
+            <dl className="divide-y divide-border/70">
+              {FACTS.map(f => (
+                <div key={f.k} className="grid grid-cols-[6.5rem_1fr] gap-4 py-3 text-sm">
+                  <dt className="font-mono text-xs leading-6 text-muted-foreground">{f.k}</dt>
+                  <dd className="flex items-center gap-2 text-foreground">
+                    {f.live && (
+                      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent-live" />
+                    )}
+                    <span>
+                      {f.v}
+                      {f.sub && <span className="whitespace-nowrap text-muted-foreground"> · {f.sub}</span>}
+                    </span>
+                  </dd>
                 </div>
               ))}
-            </div>
-            <div>
-              <div className="about-list-title" style={{ color: t.dim }}>Achievements</div>
-              {[
-                "Finalist at CodeBite Hackathon 2023",
-                "Delivered 10+ successful freelance & enterprise projects",
-                "Worked with agencies in design & SaaS domains",
-                "Recognized for solving complex challenges with clean architecture",
-              ].map(item => (
-                <div key={item} className="about-list-item" style={{ borderBottom: `1px solid ${t.border}`, color: t.muted }}>
-                  <span style={{ color: t.dim, flexShrink: 0 }}>★</span>{item}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+            </dl>
+          </GlassCard>
+        </Reveal>
       </div>
-    </>
+
+      <section aria-labelledby="about-contact" className="mt-24">
+        <Reveal>
+          <p className="mb-4 font-mono text-xs text-flow">{"// contact"}</p>
+          <h2 id="about-contact" className="text-[clamp(2rem,4.5vw,3.25rem)] font-medium leading-none tracking-[-0.04em]">
+            Get in touch
+          </h2>
+        </Reveal>
+
+        <Reveal as="ul" className="mt-10 border-t border-border">
+          {CONTACT.map(({ label, value, href, Icon, external, download }) => (
+            <li key={label} data-reveal className="border-b border-border">
+              <a
+                href={href}
+                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                {...(download ? { download: true } : {})}
+                className="group flex items-center gap-4 py-5 transition-colors hover:text-foreground"
+              >
+                <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-flow" />
+                <span className="w-20 shrink-0 font-mono text-xs text-muted-foreground">{label}</span>
+                <span className="min-w-0 flex-1 truncate text-base text-foreground sm:text-lg">{value}</span>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                />
+              </a>
+            </li>
+          ))}
+        </Reveal>
+      </section>
+    </div>
   );
 }

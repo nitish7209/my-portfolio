@@ -35,9 +35,9 @@ Pages are real routes, so each one is exported as its own static HTML file
 /app-pages             # Page bodies (AboutPage, ProjectsPage, DesignsPage)
 
 /components
-  SiteShell.jsx        # Persistent shell + useSite() context ({ t, dark, navigate, introDone })
+  SiteShell.jsx        # Persistent shell + useSite() context ({ navigate, introDone }); RouteWipe after the first navigation
   RoutePages.jsx       # Client bridges for the server route files
-  Loader.jsx           # Signature loader — decorative overlay, page is visible underneath
+  Loader.jsx           # Terminal-boot loader — decorative overlay, page is visible underneath
   SmoothScroll.jsx     # Locomotive/Lenis + ScrollTrigger; exports lockScroll()
   AgentTools.jsx       # WebMCP tools for AI agents (navigator.modelContext)
   CursorFollower.jsx   # gsap.quickTo cursor (fine pointers only)
@@ -48,7 +48,6 @@ Pages are real routes, so each one is exported as its own static HTML file
 /lib
   data.js              # All content data
   site.js              # SITE_URL, identity, ROUTES, RESUME
-  theme.js             # Theme color tokens
   gsap.js              # Lazy loaders for GSAP / ScrollTrigger
   motionFeatures.js    # Lazy Motion features for <LazyMotion>
 /public/icons/skills   # Self-hosted skill icons
@@ -57,11 +56,10 @@ Pages are real routes, so each one is exported as its own static HTML file
 
 ## Key Features
 
-### 1. Signature Loader
-- Custom SVG handwriting animation
-- Duration: ~1.75 seconds, once per browser session, skippable (click / key / scroll)
-- Font: Great Vibes (cursive)
-- Phases: Draw → Fill → Slide out
+### 1. Terminal-boot Loader
+- Types `$ kubectl apply -f nitish.yaml`, prints three lines ending in `✓ ready`, wipes up
+- Duration: ≤ 1.8 seconds, once per browser session, skippable (click / key / scroll)
+- No web font of its own (Geist Mono)
 
 ### 2. Theme System
 - Dark/Light mode with next-themes

@@ -4,18 +4,40 @@
 // with transforms only (no opacity fade, so LCP is not delayed). Lines are
 // split on "\n" in the source string; each line is a block mask so lines
 // stack. `play` (default true) holds the intro until the caller is ready.
+//
+// When it hides text:
+// - play false at mount (the hero under the loader): hidden at once, slides
+//   up when play turns true.
+// - play true at mount and already on screen on the first page load (e.g.
+//   the hero for a returning visitor): left alone. It is painted; hiding it
+//   to re-animate is the visible "snap".
+// - otherwise (below the fold, or after a navigation, when the route wipe
+//   covers the page): hidden and revealed on scroll.
+//
+// Masks carry bottom padding cancelled by a negative margin, so descenders
+// (g, p, y) are not clipped by tight leading such as leading-[0.88].
 import { useEffect, useRef } from "react";
 import { loadScrollTrigger } from "../../lib/gsap";
+import { hasNavigated } from "../../lib/navigation";
 import { useReducedMotion } from "./useReducedMotion";
+
+// Far enough below the padded mask that glyphs rising above a tight line box
+// stay out of sight.
+const HIDDEN = 135;
+const MASK_PAD = "pb-[0.14em] -mb-[0.14em]";
+
+const prefersReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function SplitText({ as: Tag = "h2", by = "word", className, delay = 0, play = true, children }) {
   const text = String(children ?? "");
   const ref = useRef(null);
+  const playRef = useRef(play);
+  const armRef = useRef(null); // set while waiting for play
   const reduced = useReducedMotion();
   const parts = by === "line" ? text.split("\n") : text.split(/\s+/).filter(Boolean);
 
   useEffect(() => {
-    if (reduced || !play) return;
+    if (reduced || prefersReduced()) return undefined;
     let ctx = null;
     let active = true;
 
@@ -25,8 +47,12 @@ export default function SplitText({ as: Tag = "h2", by = "word", className, dela
       ctx = gsap.context(() => {
         const items = gsap.utils.toArray("[data-split-part]");
         if (!items.length) return;
-        gsap.set(items, { yPercent: 110 });
-        ScrollTrigger.create({
+
+        const onScreen = el.getBoundingClientRect().top < window.innerHeight;
+        if (playRef.current && onScreen && !hasNavigated()) return;
+
+        gsap.set(items, { yPercent: HIDDEN });
+        const arm = () => ScrollTrigger.create({
           trigger: el,
           start: "top 90%",
           once: true,
@@ -34,14 +60,26 @@ export default function SplitText({ as: Tag = "h2", by = "word", className, dela
             yPercent: 0, duration: 0.9, ease: "power4.out", stagger: 0.06, delay,
           }),
         });
+        if (playRef.current) arm();
+        else armRef.current = () => ctx.add(arm);
       }, el);
     });
 
     return () => {
       active = false;
+      armRef.current = null;
       ctx?.revert();
     };
-  }, [reduced, play, text, by, delay]);
+  }, [reduced, text, by, delay]);
+
+  useEffect(() => {
+    playRef.current = play;
+    if (play && armRef.current) {
+      const arm = armRef.current;
+      armRef.current = null;
+      arm();
+    }
+  }, [play]);
 
   // Accessible copy reads naturally: line breaks become spaces.
   const plain = text.replace(/\s*\n\s*/g, " ").trim();
@@ -65,14 +103,14 @@ export default function SplitText({ as: Tag = "h2", by = "word", className, dela
         {by === "line"
           ? parts.map((part, i) => (
               // Each line is its own block-level mask so lines stack.
-              <span key={i} className="block overflow-hidden">
+              <span key={i} className={`block overflow-hidden ${MASK_PAD}`}>
                 <span data-split-part className="block will-change-transform">{part}</span>
               </span>
             ))
           : parts.map((part, i) => (
-              <span key={i} className="inline-block overflow-hidden align-bottom">
+              <span key={i} className={`inline-block overflow-hidden align-bottom ${MASK_PAD}`}>
                 <span data-split-part className="inline-block will-change-transform">{part}</span>
-                {i < parts.length - 1 ? "\u00A0" : null}
+                {i < parts.length - 1 ? " " : null}
               </span>
             ))}
       </span>

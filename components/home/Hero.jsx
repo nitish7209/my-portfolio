@@ -60,7 +60,7 @@ export default function Hero() {
             <span className="text-accent-live">$</span>{" "}
             <span className="text-muted-foreground">whoami →</span>{" "}
             <span className="text-foreground">{SITE.jobTitle}</span>
-            <span aria-hidden="true" className="ml-1 inline-block h-[1.1em] w-[0.55em] translate-y-[0.2em] animate-pulse bg-flow/80" />
+            <span aria-hidden="true" className="ml-1 inline-block h-[1.1em] w-[0.55em] translate-y-[0.2em] animate-pulse bg-flow/80 motion-reduce:animate-none" />
           </p>
 
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">

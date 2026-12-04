@@ -7,14 +7,6 @@
    Green (accent-live) is only for live/healthy things, cyan (flow) for data
    flow, red (danger) for failure. */
 :root {
-  /* legacy vars still used by components with inline CSS */
-  --bg: #ffffff;
-  --text: #09090b;
-  --muted: #52525b;
-  --dim: #71717a;
-  --border: #e4e4e7;
-  --inv: #09090b;
-
   --background: #ffffff;
   --foreground: #09090b;
   --muted-bg: #f4f4f5;
@@ -43,13 +35,6 @@
 }
 
 .dark {
-  --bg: #09090b;
-  --text: #fafafa;
-  --muted: #a1a1aa;
-  --dim: #71717a;
-  --border: #27272a;
-  --inv: #fafafa;
-
   --background: #09090b;
   --foreground: #fafafa;
   --muted-bg: #18181b;
@@ -186,12 +171,10 @@
 /* Helm (navy) and Bash (charcoal) vanish on dark glass; use white marks. */
 .dark .skill-chip :is([data-skill="helm"], [data-skill="bash"]) { filter: brightness(0) invert(1); }
 
-/* Route change — applied only after the first page (see SiteShell) */
-@keyframes routeEnter {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: none; }
-}
-.route-enter { animation: routeEnter .45s cubic-bezier(.22,1,.36,1) both; }
+/* Fixed elements that sit directly under the nav pill follow it up when it
+   hides on scroll (NavBar sets data-nav-hidden on <html>). */
+.nav-follow { transition: top .3s ease-out, opacity .3s, visibility .3s; }
+html[data-nav-hidden] .nav-follow { top: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

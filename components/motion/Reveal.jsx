@@ -11,7 +11,10 @@ export default function Reveal({ as: Tag = "div", delay = 0, y = 24, stagger = 0
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    if (reduced) return;
+    // Reduced motion: no reveal at all (no fade, no y translate). The media
+    // query is read directly too, so the first effect run (before the hook's
+    // state has caught up) never hides anything.
+    if (reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let ctx = null;
     let active = true;
 

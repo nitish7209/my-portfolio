@@ -53,5 +53,11 @@ describe("static export", () => {
     const h = html("projects.html");
     ["Calsphere", "Placement payout calculator", "Ts-cloud", "Healthcare", "Kubernetes Dashboard"].forEach(s => expect(h).toContain(s));
   });
+  it("about uses the new facts and no signature font", () => {
+    const h = html("about.html");
+    expect(h).toContain("nitish.kumar.cs57@gmail.com");
+    expect(h).toMatch(/RGPV/);
+    expect(html("index.html")).not.toMatch(/Great_Vibes|great-vibes/i);
+  });
   it("sitemap includes case studies", () => expect(readFileSync("out/sitemap.xml", "utf8")).toContain("/projects/radar"));
 });

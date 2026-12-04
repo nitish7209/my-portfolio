@@ -2,182 +2,140 @@
 /**
  * components/Loader.jsx
  *
- * Signature handwriting animation (~1.75s, once per session, skippable).
- * "Nitish Kumar" is drawn stroke-by-stroke in cursive using SVG
- * stroke-dashoffset technique, then fades to filled text, then slides up.
+ * Terminal boot (≤ 1.8 s, once per session, skippable by click, key or
+ * scroll): types `$ kubectl apply -f nitish.yaml`, prints three lines ending
+ * in `✓ ready`, then wipes up.
  *
- * Font: "Great Vibes" — self-hosted via next/font in app/layout.js
- *       (exposed as --font-signature), so it is preloaded and never
- *       render-blocking.
+ * Typing and output are CSS animations (steps() over a monospace `ch` width),
+ * so they start with the static HTML's first paint and cost no re-renders.
+ * JS only schedules the wipe, measured from first paint so it stays in step.
  *
- * The loader is a fixed overlay; the page underneath is already rendered.
+ * Decorative overlay: the page underneath is already rendered and visible
+ * (the backdrop is translucent). No web font of its own.
  */
-import { useState, useEffect, useCallback } from "react";
-
-// Timeline (seconds). Total = SLIDE_AT + SLIDE ≈ 1.75s — was 3.2s.
-const DRAW_DELAY = 0.05;
-const DRAW       = 0.9;
-const FILL       = 0.2;
-const HOLD       = 0.05;
-const SLIDE      = 0.55;
-const FILL_AT    = DRAW_DELAY + DRAW;   // 0.95
-const FILLED_AT  = FILL_AT + FILL;      // 1.15
-const SLIDE_AT   = FILLED_AT + HOLD;    // 1.2
+import { useCallback, useEffect, useState } from "react";
 
 // Shown once per browser session; later loads in the same tab skip it.
 // The inline script in app/layout.js adds `loader-seen` to <html> before
 // first paint, so returning visitors never see a flash of the overlay.
 export const LOADER_SEEN_KEY = "nk-loader-seen";
 
-/* ── Inline CSS so this component is self-contained ── */
+const CMD = "kubectl apply -f nitish.yaml";
+
+// Timeline, ms from first paint. Total = WIPE_AT + WIPE = 1770.
+const TYPE_AT = 120;
+const CHAR    = 17;
+const TYPED   = TYPE_AT + CMD.length * CHAR;     // 596
+const LINES   = [
+  { at: TYPED + 140, text: "deployment.apps/portfolio created" },
+  { at: TYPED + 280, text: "service/portfolio created" },
+  { at: TYPED + 440, text: "✓ ready", ready: true },
+];
+const WIPE_AT = TYPED + 724;                      // 1320
+const WIPE    = 450;
+
 const LOADER_CSS = `
-  @keyframes signatureDraw {
-    from { stroke-dashoffset: var(--path-len); }
-    to   { stroke-dashoffset: 0; }
-  }
+  @keyframes bootType  { to { width: ${CMD.length}ch; } }
+  @keyframes bootIn    { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes bootBlink { 50% { opacity: 0; } }
+  @keyframes bootGone  { to { visibility: hidden; } }
 
-  @keyframes signatureFillIn {
-    from { fill: transparent; }
-    to   { fill: #ffffff; }
+  .boot-cmd {
+    display: inline-block; vertical-align: bottom;
+    overflow: hidden; white-space: nowrap; width: 0;
+    animation: bootType ${CMD.length * CHAR}ms steps(${CMD.length}, end) ${TYPE_AT}ms forwards;
   }
+  .boot-line { opacity: 0; animation: bootIn 140ms ease-out forwards; }
+  /* The caret leaves the command line once output starts. */
+  .boot-caret-wrap { animation: bootGone 1ms linear ${LINES[0].at}ms forwards; }
 
-  @keyframes loaderSlideOut {
-    from { transform: translateY(0); }
-    to   { transform: translateY(-100%); }
-  }
-
-  @keyframes loaderDotBlink {
-    0%,100% { opacity: .15; transform: scale(.6); }
-    50%     { opacity: .7;  transform: scale(1); }
-  }
-
-  .sig-text {
-    font-family: var(--font-signature), 'Great Vibes', cursive;
-    font-size: 110px;
-    fill: transparent;
-    stroke: #ffffff;
-    stroke-width: 1.2px;
-    --path-len: 4800;
-    stroke-dasharray: 4800;
-    stroke-dashoffset: 4800;
-    /* Phase 1: draw the stroke */
-    animation: signatureDraw ${DRAW}s cubic-bezier(0.4, 0, 0.6, 1) ${DRAW_DELAY}s forwards;
-  }
-
-  .sig-text.filling {
-    /* Phase 2: fill the text */
-    animation:
-      signatureDraw ${DRAW}s cubic-bezier(0.4, 0, 0.6, 1) ${DRAW_DELAY}s forwards,
-      signatureFillIn ${FILL}s ease ${FILL_AT}s forwards;
-  }
-
-  .sig-text.filled {
-    fill: #ffffff;
-    stroke: transparent;
+  /* Failsafe: never block the page if JS is slow or fails. */
+  .site-loader { animation: bootGone 1ms linear 3s forwards; }
+  .site-loader.is-wiping {
+    transform: translateY(-100%);
+    transition: transform ${WIPE}ms cubic-bezier(.76,0,.24,1);
   }
 
   html.loader-seen .site-loader { display: none; }
-
-  .loader-dot {
-    width: 5px; height: 5px; border-radius: 50%; background: #555;
-  }
-  .loader-dot:nth-child(1) { animation: loaderDotBlink 1.1s 0s   ease-in-out infinite; }
-  .loader-dot:nth-child(2) { animation: loaderDotBlink 1.1s .18s ease-in-out infinite; }
-  .loader-dot:nth-child(3) { animation: loaderDotBlink 1.1s .36s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .site-loader { display: none; } }
 `;
 
-export default function Loader({ onReveal, onDone }) {
-  // phase: 0 = drawing | 1 = filling | 2 = filled | 3 = sliding out
-  const [phase, setPhase] = useState(0);
+// Time since the overlay was first painted (≈ first contentful paint).
+function sincePaint() {
+  const fcp = performance.getEntriesByName("first-contentful-paint")[0];
+  return fcp ? performance.now() - fcp.startTime : 0;
+}
 
-  const skip = useCallback(() => setPhase(p => Math.max(p, 3)), []);
+export default function Loader({ onReveal, onDone }) {
+  const [wiping, setWiping] = useState(false);
+
+  const skip = useCallback(() => setWiping(true), []);
 
   useEffect(() => {
     let seen = false;
     try { seen = sessionStorage.getItem(LOADER_SEEN_KEY) === "1"; } catch {}
     if (seen || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       onDone();
-      return;
+      return undefined;
     }
     try { sessionStorage.setItem(LOADER_SEEN_KEY, "1"); } catch {}
 
-    const t1 = setTimeout(() => setPhase(p => Math.max(p, 1)), FILL_AT * 1000);
-    const t2 = setTimeout(() => setPhase(p => Math.max(p, 2)), FILLED_AT * 1000);
-    const t3 = setTimeout(skip, SLIDE_AT * 1000);
-    return () => [t1, t2, t3].forEach(clearTimeout);
+    const t = setTimeout(skip, Math.max(0, WIPE_AT - sincePaint()));
+    return () => clearTimeout(t);
   }, [onDone, skip]);
 
-  // Slide-out phase (reached on schedule or by skipping): reveal the page
-  // immediately, unmount once the slide has finished.
+  // Wipe (on schedule or skipped): reveal the page now, unmount after.
   useEffect(() => {
-    if (phase !== 3) return;
+    if (!wiping) return undefined;
     onReveal?.();
-    const t = setTimeout(onDone, SLIDE * 1000);
+    const t = setTimeout(onDone, WIPE);
     return () => clearTimeout(t);
-  }, [phase, onReveal, onDone]);
+  }, [wiping, onReveal, onDone]);
 
-  // Click, key press or scroll skips straight to the slide-out.
+  // Click, key press or scroll skips straight to the wipe.
   useEffect(() => {
     const opts = { once: true, passive: true };
-    window.addEventListener("pointerdown", skip, opts);
-    window.addEventListener("keydown", skip, opts);
-    window.addEventListener("wheel", skip, opts);
-    window.addEventListener("touchmove", skip, opts);
-    return () => {
-      window.removeEventListener("pointerdown", skip);
-      window.removeEventListener("keydown", skip);
-      window.removeEventListener("wheel", skip);
-      window.removeEventListener("touchmove", skip);
-    };
+    const events = ["pointerdown", "keydown", "wheel", "touchmove"];
+    events.forEach(e => window.addEventListener(e, skip, opts));
+    return () => events.forEach(e => window.removeEventListener(e, skip));
   }, [skip]);
-
-  const textClass =
-    phase === 0 ? "sig-text" :
-    phase === 1 ? "sig-text filling" :
-    "sig-text filled";
 
   return (
     <>
       <style>{LOADER_CSS}</style>
       <div
-        className="site-loader"
+        className={`site-loader fixed inset-0 z-[9999] flex items-center justify-center bg-background/85 px-4 backdrop-blur-sm ${wiping ? "is-wiping" : ""}`}
         role="presentation"
-        style={{
-          position:  "fixed",
-          inset:     0,
-          zIndex:    9999,
-          background:"#141414",
-          display:   "flex",
-          flexDirection: "column",
-          alignItems:"center",
-          justifyContent:"center",
-          gap: 36,
-          animation: phase === 3
-            ? `loaderSlideOut ${SLIDE}s cubic-bezier(.76,0,.24,1) forwards`
-            : "none",
-        }}
+        aria-hidden="true"
       >
-        {/* ── Signature SVG ── */}
-        <svg
-          viewBox="0 0 760 160"
-          style={{ width:"min(85vw,680px)", overflow:"visible" }}
-          aria-hidden="true"
-        >
-          <text
-            x="380"
-            y="130"
-            textAnchor="middle"
-            className={textClass}
-          >
-            Nitish Kumar
-          </text>
-        </svg>
-
-        {/* ── Subtle dot indicator ── */}
-        <div style={{ display:"flex", gap:7 }}>
-          <div className="loader-dot" />
-          <div className="loader-dot" />
-          <div className="loader-dot" />
+        <div className="glass-card w-full max-w-[34rem] overflow-hidden font-mono text-[13px] leading-relaxed sm:text-sm">
+          <div className="flex items-center gap-1.5 border-b border-border/60 px-4 py-2.5">
+            <span className="size-2.5 rounded-full bg-muted-foreground/30" />
+            <span className="size-2.5 rounded-full bg-muted-foreground/30" />
+            <span className="size-2.5 rounded-full bg-muted-foreground/30" />
+            <span className="ml-3 text-[11px] text-muted-foreground">nitish@portfolio: ~</span>
+          </div>
+          <div className="min-h-[8.5rem] px-4 py-4">
+            <div className="whitespace-nowrap">
+              <span className="text-flow">$</span>{" "}
+              <span className="boot-cmd text-foreground">{CMD}</span>
+              <span className="boot-caret-wrap">
+                <span className="ml-0.5 animate-[bootBlink_1s_steps(1)_infinite] inline-block h-[1.1em] w-[0.55em] translate-y-[0.2em] bg-flow/80 motion-reduce:animate-none" />
+              </span>
+            </div>
+            {LINES.map(l => (
+              <div
+                key={l.text}
+                className={`boot-line ${l.ready ? "text-accent-live" : "text-muted-foreground"}`}
+                style={{ animationDelay: `${l.at}ms` }}
+              >
+                {l.text}
+              </div>
+            ))}
+          </div>
+          <div className="border-t border-border/60 px-4 py-2 text-[10px] text-muted-foreground">
+            press any key to skip
+          </div>
         </div>
       </div>
     </>

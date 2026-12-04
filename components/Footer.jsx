@@ -1,117 +1,71 @@
 "use client";
-// components/Footer.jsx
+// components/Footer.jsx — links, contact and a big name wordmark.
 import Link from "next/link";
 import { FaLinkedin, FaGithub } from "react-icons/fa";
-import { Mail, Phone } from "lucide-react";
-import { SITE } from "../lib/site";
+import { Mail } from "lucide-react";
+import { RESUME, ROUTES, SITE } from "../lib/site";
 
-export default function Footer({ t }) {
+const HEADING = "mb-4 font-mono text-xs text-muted-foreground";
+const LINK    = "inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground";
+
+const ELSEWHERE = [
+  { label: "LinkedIn", href: SITE.linkedin, Icon: FaLinkedin, external: true },
+  { label: "GitHub",   href: SITE.github,   Icon: FaGithub,   external: true },
+  { label: SITE.email, href: `mailto:${SITE.email}`, Icon: Mail },
+];
+
+export default function Footer() {
   return (
-    <footer style={{ borderTop: `1px solid ${t.border}`, padding: "2rem 1.5rem" }}>
-      <div
-        style={{
-          maxWidth: 1100, margin: "0 auto",
-          display: "flex", flexDirection: "column", gap: 24,
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 32 }}>
+    <footer className="relative overflow-hidden border-t border-border">
+      <div className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
+        <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr]">
           <div>
-            <Link
-              href="/"
-              style={{
-                fontFamily: "'Geist', sans-serif", fontWeight: 600,
-                fontSize: 16, color: t.text, letterSpacing: "-.02em",
-                display: "flex", alignItems: "center", gap: 8,
-                border: "none", background: "none", cursor: "pointer",
-                marginBottom: 12,
-              }}
-            >
-              <span
-                style={{
-                  width: 26, height: 26, borderRadius: 7,
-                  background: t.text, color: t.inv,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 11, fontWeight: 600,
-                }}
-                aria-hidden="true"
-              >
-                NK
-              </span>
-              Nitish Kumar
-            </Link>
-            <div style={{ display: "flex", gap: 12 }}>
-              <a
-                href="https://www.linkedin.com/in/nitishkweb/"
-                aria-label="LinkedIn"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  padding: 8, borderRadius: 6, border: `1px solid ${t.border}`,
-                  color: t.muted, display: "flex", alignItems: "center",
-                  transition: "border-color .2s, color .2s", textDecoration: "none",
-                }}
-                onMouseOver={e => { e.currentTarget.style.borderColor = t.muted; e.currentTarget.style.color = t.text; }}
-                onMouseOut={e => { e.currentTarget.style.borderColor = t.border; e.currentTarget.style.color = t.muted; }}
-              >
-                <FaLinkedin size={18} aria-hidden="true" />
-              </a>
-              <a
-                href="https://github.com/nitish7209"
-                aria-label="GitHub"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  padding: 8, borderRadius: 6, border: `1px solid ${t.border}`,
-                  color: t.muted, display: "flex", alignItems: "center",
-                  transition: "border-color .2s, color .2s", textDecoration: "none",
-                }}
-                onMouseOver={e => { e.currentTarget.style.borderColor = t.muted; e.currentTarget.style.color = t.text; }}
-                onMouseOut={e => { e.currentTarget.style.borderColor = t.border; e.currentTarget.style.color = t.muted; }}
-              >
-                <FaGithub size={18} aria-hidden="true" />
-              </a>
-            </div>
+            <p className="font-mono text-xs text-flow">{"// nitish.yaml"}</p>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
+              {SITE.jobTitle}. {SITE.location}.
+            </p>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12, color: t.dim, marginBottom: 4 }}>
-              Contact
-            </div>
-            <a
-              href={`mailto:${SITE.email}`}
-              style={{
-                display: "flex", alignItems: "center", gap: 8,
-                fontSize: 13, color: t.muted, textDecoration: "none",
-                fontFamily: "'Geist', sans-serif",
-              }}
-            >
-              <Mail size={14} />
-              {SITE.email}
-            </a>
-            <a
-              href="tel:+917294002072"
-              style={{
-                display: "flex", alignItems: "center", gap: 8,
-                fontSize: 13, color: t.muted, textDecoration: "none",
-                fontFamily: "'Geist', sans-serif",
-              }}
-            >
-              <Phone size={14} />
-              +91 7294002072
-            </a>
+          <nav aria-label="Footer">
+            <p className={HEADING}>Pages</p>
+            <ul className="flex flex-col gap-2.5">
+              {Object.values(ROUTES).map(r => (
+                <li key={r.path}><Link href={r.path} className={LINK}>{r.label}</Link></li>
+              ))}
+              <li><a href={RESUME.file} download className={LINK}>{RESUME.label} ↓</a></li>
+            </ul>
+          </nav>
+
+          <div>
+            <p className={HEADING}>Elsewhere</p>
+            <ul className="flex flex-col gap-2.5">
+              {ELSEWHERE.map(({ label, href, Icon, external }) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    className={`${LINK} break-all`}
+                    {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  >
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
-        <div
-          style={{
-            borderTop: `1px solid ${t.border}`,
-            paddingTop: 16,
-            textAlign: "center",
-          }}
+        <Link
+          href="/"
+          aria-label={`${SITE.name}, home`}
+          className="mt-16 block select-none whitespace-nowrap bg-gradient-to-b from-foreground to-foreground/25 bg-clip-text pb-[0.06em] text-[clamp(3rem,13vw,10.5rem)] font-medium leading-[0.9] tracking-[-0.06em] text-transparent"
         >
-          <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12, color: t.dim }}>
-            © {new Date().getFullYear()} Nitish Kumar
-          </span>
+          {SITE.name}
+        </Link>
+
+        <div className="mt-6 flex flex-col gap-2 border-t border-border py-6 font-mono text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <span suppressHydrationWarning>© {new Date().getFullYear()} {SITE.name}</span>
+          <span>Built with Next.js, Three.js &amp; GSAP</span>
         </div>
       </div>
     </footer>

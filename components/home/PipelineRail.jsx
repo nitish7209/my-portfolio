@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { loadScrollTrigger } from "../../lib/gsap";
 import { STAGES } from "../../lib/pipeline";
 import { getLenis } from "../SmoothScroll";
+import { NAV_HOLD_EVENT } from "../NavBar";
 import { useReducedMotion } from "../motion/useReducedMotion";
 
 const PipelineContext = createContext(null);
@@ -114,6 +115,8 @@ export default function PipelineRail({ active = 0, shown = false }) {
   const go = i => {
     const el = document.getElementById(STAGES[i].section);
     if (!el) return;
+    // Keep the nav from hiding while this scroll runs (no flicker).
+    window.dispatchEvent(new CustomEvent(NAV_HOLD_EVENT, { detail: 1600 }));
     const lenis = getLenis();
     if (lenis && !reduced) lenis.scrollTo(el, { offset: -60 });
     else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 60, behavior: reduced ? "auto" : "smooth" });
@@ -123,10 +126,11 @@ export default function PipelineRail({ active = 0, shown = false }) {
 
   return (
     <>
-      {/* < xl: 2px progress bar under the nav */}
+      {/* < xl: 2px progress bar under the nav (top-3 + h-12 = 60px);
+          .nav-follow moves it to the top when the nav hides. */}
       <div
         aria-hidden="true"
-        className={`fixed inset-x-0 top-[60px] z-40 h-0.5 xl:hidden ${fade}`}
+        className={`nav-follow fixed inset-x-0 top-[60px] z-40 h-0.5 xl:hidden ${fade}`}
       >
         <div
           className="h-full bg-flow transition-[width] duration-300 motion-reduce:transition-none"
