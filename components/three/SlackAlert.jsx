@@ -44,8 +44,9 @@ export default function SlackAlert({ alert, last, time, className = "" }) {
                 <span className="text-green-600 dark:text-accent-live">✅ RESOLVED · {a.alertname}</span>
               )}
             </div>
-            <div className="truncate font-mono text-[10px] text-foreground/80">
-              {a.pod} on {a.node} · restarts: {a.restarts}
+            {/* wraps before "restarts" rather than ever ellipsizing the count */}
+            <div className="font-mono text-[10px] text-foreground/80">
+              {a.pod} on {a.node} · <span className="whitespace-nowrap">restarts: {a.restarts}</span>
             </div>
           </div>
         </div>

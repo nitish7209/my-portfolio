@@ -100,3 +100,15 @@ it("only one alert exists at a time", () => {
     }
   }
 });
+
+it("resolves even if the replacement pod got the same name", () => {
+  const c = createCluster({});
+  const pods = c.pods.map(p => ({ ...p, since: 0 }));
+  const crashing = pods.map((p, i) => (i === 0 ? { ...p, status: "crashing", since: 6000 } : p));
+  const firing = alertFor(crashing, null, 6000);
+  expect(firing.state).toBe("firing");
+  // fallback rename in stepHealth can reuse the name; Running alone resolves
+  const back = pods.map((p, i) => (i === 0 ? { ...p, status: "running", since: 9300 } : p));
+  expect(back[0].name).toBe(firing.pod);
+  expect(alertFor(back, firing, 9300)).toMatchObject({ state: "resolved", since: 9300 });
+});

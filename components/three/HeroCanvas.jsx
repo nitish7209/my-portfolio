@@ -160,7 +160,7 @@ export default function HeroCanvas({ className, stage = 0 }) {
           alert={card.alert}
           last={card.last}
           time={card.time}
-          className="absolute right-[0.5%] top-[59%] hidden w-[17rem] xl:block"
+          className="absolute right-4 top-[59%] hidden w-[16rem] xl:block"
         />
       )}
     </div>
