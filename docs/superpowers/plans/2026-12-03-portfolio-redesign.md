@@ -930,3 +930,27 @@ Remove the "NOT Tailwind" note and Locomotive/Swiper. Document `lib/cluster.js`,
 - [ ] Run `npm run build && npm test && npm run test:build`. Expected: PASS. Three.js still appears only in the lazy chunk.
 - [ ] Browser check at 1024, 1440 and 1920: logos are crisp, nothing is clipped, and the Slack card goes FIRING → RESOLVED in sync with the kubectl panel and the pod in the scene.
 - [ ] Commit with `git commit -m "Add tech logos, observability block and Slack alerts to hero cluster"`
+
+---
+
+## User requests (2026-12-03), binding on Tasks 8–10
+
+1. **Glassy UI cards** (style reference: glassyui.com), applied to every ProjectCard, ExperienceTimeline card and StackSection panel:
+   - frosted glass with `backdrop-blur`
+   - 1px gradient border (white/10 → white/[.02])
+   - inner top highlight
+   - subtle noise
+   - the SpotlightCard cursor glow
+   - a light-theme variant that reads on white
+2. **Equal-size cards:**
+   - every card in a row has the same height (`h-full` with flex column, the body grows, links pinned with `mt-auto`)
+   - descriptions clamped to 3 lines on grid cards
+   - tag rows clamped to one line, with "+N" for overflow
+   - Featured cards in the pinned horizontal section all have the same width and height.
+3. **Skills section redesign (Task 8 StackSection):**
+   - Replace the flat icon grid with six equal-size glass panels, one per `SKILL_GROUPS` group, in a 3×2 grid on desktop, 2 columns on tablet and 1 on mobile.
+   - Each panel has a small mono header (`// cloud`) and logo chips: icon plus name, always visible, not hover-only.
+   - Chips stagger in on scroll and lift on hover.
+4. **Remove the resume popup (Task 10):**
+   - delete `ResumeModal`
+   - every Resume/CV control is a direct `<a href={RESUME.file} download>`, with no modal
