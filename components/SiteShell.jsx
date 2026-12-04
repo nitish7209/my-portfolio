@@ -91,11 +91,26 @@ export default function SiteShell({ children }) {
       {loading && <Loader onReveal={onReveal} onDone={onDone} />}
 
       <div className="min-h-screen bg-background font-sans text-foreground transition-colors duration-300">
+        {/* Focus <main> without a hash history entry: the App Router cannot
+            restore a native "#main" entry on Back. */}
+        <a
+          href="#main"
+          onClick={e => {
+            const main = document.getElementById("main");
+            if (!main) return;
+            e.preventDefault();
+            main.focus({ preventScroll: true });
+            main.scrollIntoView({ block: "start" });
+          }}
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-flow"
+        >
+          Skip to content
+        </a>
         <NavBar />
 
         {/* 60px: the space reserved for the floating nav (top-3 + h-12).
             PipelineRail and FeaturedProjects use the same offset. */}
-        <main key={pathname} style={{ paddingTop: 60 }}>
+        <main id="main" tabIndex={-1} key={pathname} style={{ paddingTop: 60 }} className="outline-none">
           {children}
         </main>
 

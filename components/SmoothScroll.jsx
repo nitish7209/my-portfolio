@@ -10,6 +10,10 @@ import { loadScrollTrigger } from "../lib/gsap";
 
 let instance = null;
 
+// Back/Forward fire popstate before the router commits the new pathname;
+// the browser restores the scroll position for those, so skip the reset.
+let popNavigation = false;
+
 export function getLenis() {
   return instance;
 }
@@ -24,6 +28,12 @@ export default function SmoothScroll({ paused = false }) {
   const pathname  = usePathname();
   const pausedRef = useRef(paused);
   const firstPath = useRef(pathname);
+
+  useEffect(() => {
+    const onPop = () => { popNavigation = true; };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   // Create once.
   useEffect(() => {
@@ -57,11 +67,14 @@ export default function SmoothScroll({ paused = false }) {
     };
   }, []);
 
-  // Route change: back to top, then re-measure triggers.
+  // Route change: back to top (not on Back/Forward, where the browser
+  // restores the old position), then re-measure triggers.
   useEffect(() => {
     if (firstPath.current === pathname) return;
     firstPath.current = pathname;
-    instance?.scrollTo(0, { immediate: true });
+    const restored = popNavigation;
+    popNavigation = false;
+    if (!restored) instance?.scrollTo(0, { immediate: true });
     loadScrollTrigger().then(({ ScrollTrigger }) => requestAnimationFrame(() => ScrollTrigger.refresh()));
   }, [pathname]);
 

@@ -100,7 +100,7 @@ export default function ContactCTA() {
           </div>
 
           <p className="mt-12 flex items-center gap-2 border-t border-border/60 pt-6 font-mono text-xs text-muted-foreground">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent-live" />
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-flow" />
             {SITE.location}
           </p>
         </GlassCard>

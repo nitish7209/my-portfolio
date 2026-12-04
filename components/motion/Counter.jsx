@@ -13,7 +13,7 @@ export default function Counter({ value, prefix = "", suffix = "", display, clas
   const finalText = animated ? formatCounter(value, { prefix, suffix, progress: 1 }) : display;
 
   useEffect(() => {
-    if (reduced || !animated) return;
+    if (reduced || !animated || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let tween = null;
     let trigger = null;
     let active = true;

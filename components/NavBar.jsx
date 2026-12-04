@@ -35,6 +35,13 @@ export default function NavBar() {
   const pathname = usePathname();
   const [hidden, setHidden] = useState(false);
   const [open, setOpen]     = useState(false);
+  // Close the menu on any route change, including browser Back/Forward, so
+  // the new page's <main> is never left inert (state adjusted during render).
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    if (open) setOpen(false);
+  }
 
   const listRef      = useRef(null);
   const indicatorRef = useRef(null);

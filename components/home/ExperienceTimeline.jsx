@@ -28,7 +28,7 @@ export default function ExperienceTimeline() {
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let ctx = null;
     let active = true;
     loadScrollTrigger().then(({ gsap }) => {

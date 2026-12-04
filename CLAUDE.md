@@ -16,7 +16,8 @@ agents.
 ## Tech stack
 - **Framework:** Next.js 16.2.6 (App Router, static export), React 19.2.4
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/postcss`) with design tokens in
-  `app/globals.css`; shadcn-style primitives in `components/ui` (cva)
+  `app/globals.css`; small hand-written primitives in `components/ui`
+  (plain class joins, no cva / cn)
 - **3D:** three, @react-three/fiber, @react-three/postprocessing (bloom), lazy
   loaded only on capable desktops
 - **Motion:** GSAP + ScrollTrigger (reveals, pipeline rail), Motion
@@ -76,13 +77,14 @@ Lighthouse: `npm run build && npx serve out -l 4173`, then
                          ExperienceTimeline, FeaturedProjects, StackSection, ContactCTA,
                          SectionHeading, CvLink / MagneticCvLink
   projects/              ProjectCard, ProjectFilter, CaseStudy
-  ui/                    glass-card, badge, button, border-beam, magnetic, spotlight-card
+  ui/                    glass-card, border-beam, magnetic
   motion/                Reveal ([data-reveal] ScrollTrigger reveals), SplitText, Counter,
                          useReducedMotion
 
 /lib
   data.js                ALL content: experience, projects (+ case studies), skills, designs
-  site.js                SITE_URL, identity, contact, ROUTES, RESUME
+  site.js                SITE_URL, identity, contact, ROUTES, pageMetadata (per-route
+                         openGraph + twitter), RESUME
   cluster.js             Seeded simulated cluster (nodes, pods in slots, control plane,
                          ingress, argocd, monitoring) and stepHealth (crash/replace cycle)
   heroScene.js           Single source of truth for the hero: geometry, camera presets,
@@ -94,7 +96,7 @@ Lighthouse: `npm run build && npx serve out -l 4173`, then
   pipeline.js            Pipeline stages, one per home section (rail + camera)
   gsap.js                Lazy loaders for GSAP / ScrollTrigger
   motionFeatures*.js     Lazy Motion feature bundles (Max adds layout, /projects only)
-  navigation.js, tags.js, format.js, utils.js (cn, not for the home initial bundle)
+  navigation.js, tags.js, format.js
 
 /scripts/make-poster.mjs Renders both hero posters from lib/heroScene.js (cwd-safe)
 /public/hero             cluster-poster.svg (dark), cluster-poster-light.svg
@@ -125,8 +127,10 @@ from them.
 
 ## Performance rules
 - Measure with Lighthouse against the build (`npx serve out`), never `next dev`.
-- Initial chunks must not contain `WebGLRenderer` (`tests/build-output.test.js`).
-  Only `HeroCanvas` touches 3D, through `next/dynamic` with `ssr: false`.
+- The scripts `out/index.html` loads up front must not contain `WebGLRenderer`
+  (three), `GreenSock` (GSAP), Lenis (`new Lenis` / `lenisVersion`) or `twMerge`;
+  `tests/build-output.test.js` ("initial bundle") reads each chunk and fails if
+  one does. Only `HeroCanvas` touches 3D, through `next/dynamic` with `ssr: false`.
 - Hero tiers (`lib/quality.js`): no WebGL, software WebGL, reduced motion or
   save-data → "static" (poster only, three never loads); coarse pointer or
   ≤ 4 cores → "low" (no bloom, fewer pods, dpr ≤ 1.5); else "high".
@@ -136,7 +140,7 @@ from them.
   once GSAP has loaded.
 - Keep GSAP, ScrollTrigger, Motion and Lenis out of the initial bundle
   (lib/gsap.js, LazyMotion, dynamic imports). Lenis runs on desktop only.
-- No `cn()` / tailwind-merge in the home initial bundle (use a plain class join).
+- No `cn()` / tailwind-merge / clsx (not installed): use a plain class join.
 - The loader is decorative: the page (including the hero h1) is visible
   underneath it on first load.
 - `NEXT_PUBLIC_SITE_URL` (or Netlify's `URL`) sets canonical/sitemap/JSON-LD URLs.

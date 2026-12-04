@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 const html = p => readFileSync(`out/${p}`, "utf8");
 describe("static export", () => {
   it("emits every route", () => ["index.html","about.html","projects.html","designs.html","llms.txt"].forEach(f => expect(existsSync(`out/${f}`)).toBe(true)));
@@ -15,7 +15,7 @@ describe("static export", () => {
   });
   it("home sections are in static HTML", () => {
     const h = html("index.html");
-    ["CompletumHealth", "Vizualytic Data Solutions", "Three-Tier GCP Platform", "Radar", "Shipped to production",
+    ["CompletumHealth", "Vizualytic Data Solutions", "Three-Tier GCP Platform", "Radar", "Selected work",
      "Let&#x27;s ship something reliable", "nitish.kumar.cs57@gmail.com", "Prometheus"].forEach(s => expect(h).toContain(s));
     expect(h).not.toMatch(/swiper/i);
   });
@@ -66,4 +66,52 @@ describe("static export", () => {
     ["Keeping", "production", "Let&#x27;s", "ship"].forEach(w => expect(h).toContain(`${w}</span>\u00a0</span>`));
   });
   it("sitemap includes case studies", () => expect(readFileSync("out/sitemap.xml", "utf8")).toContain("/projects/radar"));
+
+  it("child pages keep siteName, type and per-route twitter metadata", () => {
+    [["about.html", "About"], ["projects.html", "Projects"], ["designs.html", "Designs"], ["projects/radar.html", "Radar — case study"]].forEach(([f, t]) => {
+      const h = html(f);
+      expect(h).toContain('<meta property="og:site_name" content="Nitish Kumar"/>');
+      expect(h).toMatch(/<meta property="og:type" content="(website|article)"\/>/);
+      expect(h).toContain(`<meta name="twitter:title" content="${t} — Nitish Kumar"/>`);
+    });
+  });
+  it("has a skip link to <main id=\"main\">", () => {
+    const h = html("index.html");
+    expect(h).toMatch(/<a[^>]*href="#main"[^>]*>Skip to content<\/a>/);
+    expect(h).toMatch(/<main[^>]*id="main"/);
+  });
+});
+
+// Bundle hygiene: the scripts index.html loads up front must not carry
+// three, GSAP, Lenis or tailwind-merge (they load lazily or not at all).
+// Lenis is matched by its runtime marker too: `new Lenis` does not survive
+// minification.
+const FORBIDDEN = [
+  ["three", /WebGLRenderer/],
+  ["GSAP", /GreenSock/],
+  ["Lenis", /new Lenis|lenisVersion/],
+  ["tailwind-merge", /twMerge/],
+];
+const initialChunks = () =>
+  [...html("index.html").matchAll(/<script[^>]*\ssrc="(\/_next\/[^"]+)"/g)].map(m => m[1]);
+const chunkDir = "out/_next/static/chunks";
+
+describe("initial bundle", () => {
+  it("index.html loads its chunks from out/", () => {
+    const chunks = initialChunks();
+    expect(chunks.length).toBeGreaterThan(0);
+    chunks.forEach(src => expect(existsSync(`out${src}`)).toBe(true));
+  });
+  it.each(FORBIDDEN)("keeps %s out of the initial chunks", (name, re) => {
+    const offenders = initialChunks().filter(src => re.test(readFileSync(`out${src}`, "utf8")));
+    expect(offenders).toEqual([]);
+  });
+  // Guards the guard: each lazy library is in the build somewhere, so the
+  // matchers above would catch it if it moved into an initial chunk.
+  it.each(FORBIDDEN.slice(0, 3))("the %s matcher finds the lazy chunk", (name, re) => {
+    const all = readdirSync(chunkDir).filter(f => f.endsWith(".js"));
+    const hits = all.filter(f => re.test(readFileSync(`${chunkDir}/${f}`, "utf8")));
+    expect(hits.length).toBeGreaterThan(0);
+    hits.forEach(f => expect(initialChunks()).not.toContain(`/_next/static/chunks/${f}`));
+  });
 });

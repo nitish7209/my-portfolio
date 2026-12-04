@@ -10,7 +10,7 @@ export default function BorderBeam({ duration = 8, size = 80, className }) {
       className="pointer-events-none absolute inset-0 rounded-[inherit] border border-transparent [mask-clip:padding-box,border-box] [mask-composite:intersect] [mask-image:linear-gradient(transparent,transparent),linear-gradient(#000,#000)]"
     >
       <div
-        className={`border-beam absolute aspect-square bg-gradient-to-l from-accent-live via-flow to-transparent ${className ?? ""}`}
+        className={`border-beam absolute aspect-square bg-gradient-to-l from-flow via-flow/60 to-transparent ${className ?? ""}`}
         style={{ width: size, offsetPath: `rect(0 auto auto 0 round ${size}px)`, "--beam-duration": `${duration}s` }}
       />
     </div>

@@ -1,14 +1,13 @@
 // app/designs/page.jsx
 import { DesignsRoute } from "../../components/RoutePages";
 import { preconnect } from "react-dom";
-import { ROUTES } from "../../lib/site";
+import { ROUTES, pageMetadata } from "../../lib/site";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title:       "Designs",
   description: ROUTES.designs.desc,
-  alternates:  { canonical: ROUTES.designs.path },
-  openGraph:   { url: ROUTES.designs.path, title: "Designs — Nitish Kumar", description: ROUTES.designs.desc },
-};
+  path:        ROUTES.designs.path,
+});
 
 export default function Page() {
   // Design images are served from the old portfolio's image optimizer.

@@ -4,6 +4,7 @@
 import { notFound } from "next/navigation";
 import CaseStudy from "../../../components/projects/CaseStudy";
 import { PROJECTS } from "../../../lib/data";
+import { pageMetadata } from "../../../lib/site";
 
 export const dynamicParams = false;
 
@@ -17,14 +18,12 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const project = bySlug(slug);
   if (!project) return {};
-  const title = `${project.title} — case study`;
-  const path = `/projects/${project.slug}`;
-  return {
-    title,
+  return pageMetadata({
+    title:       `${project.title} — case study`,
     description: project.desc,
-    alternates: { canonical: path },
-    openGraph:  { url: path, title: `${title} — Nitish Kumar`, description: project.desc },
-  };
+    path:        `/projects/${project.slug}`,
+    type:        "article",
+  });
 }
 
 export default async function Page({ params }) {

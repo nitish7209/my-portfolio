@@ -12,7 +12,7 @@ import { useReducedMotion } from "../motion/useReducedMotion";
 const PipelineContext = createContext(null);
 
 // Owns the triggers. Returns { active, shown } (shown: hero top half passed).
-function usePipelineState(enabled = true) {
+function usePipelineState() {
   const [state, setState] = useState({ active: 0, shown: false });
 
   useEffect(() => {
@@ -21,7 +21,6 @@ function usePipelineState(enabled = true) {
     let heroTrigger = null;
     let endTrigger = null;
     let ST = null;
-    if (!enabled) return undefined;
 
     const compute = () => {
       let active = 0;
@@ -80,15 +79,9 @@ function usePipelineState(enabled = true) {
       heroTrigger?.kill();
       endTrigger?.kill();
     };
-  }, [enabled]);
+  }, []);
 
   return state;
-}
-
-export function useActiveStage() {
-  const ctx = useContext(PipelineContext);
-  const own = usePipelineState(!ctx); // own triggers only when there is no provider
-  return (ctx ?? own).active;
 }
 
 export function PipelineProvider({ children }) {

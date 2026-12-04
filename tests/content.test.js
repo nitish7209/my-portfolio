@@ -44,6 +44,16 @@ describe("projects", () => {
     expect(by("calsphere").category).toBe("freelance");
   });
   it("keeps Ts-cloud freelance", () => expect(by("ts-cloud").category).toBe("freelance"));
+  it("groups projects into the spec's filter tabs", () => {
+    const group = id => PROJECTS.filter(p => p.category === id).map(p => p.slug).sort();
+    expect(group("devops")).toEqual(["healthcare-microservices", "k8s-dashboard", "three-tier-gcp-platform"]);
+    expect(group("opensource")).toEqual(["radar"]);
+    expect(group("fullstack")).toEqual(["aditi-one", "authkit-api", "taskara", "vaculator"]);
+    expect(group("freelance")).toEqual(["calsphere", "ts-cloud"]);
+  });
+  it("leaves no category tab empty", () => {
+    PROJECT_CATEGORIES.filter(c => c.id !== "all").forEach(c => expect(PROJECTS.some(p => p.category === c.id)).toBe(true));
+  });
   it("uses null, not '#', for missing links", () => PROJECTS.forEach(p => expect(p.live).not.toBe("#")));
   it("adds the two GitHub DevOps projects", () => {
     expect(by("healthcare-microservices")).toMatchObject({ category: "devops", repo: "https://github.com/nitish7209/devops-automation" });

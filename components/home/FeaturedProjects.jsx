@@ -3,7 +3,9 @@
 // pins and the four cards slide horizontally with scroll (ScrollTrigger pin +
 // scrub). Everywhere else, and in the static HTML: a vertical stack with a
 // staggered reveal. Triggers are reverted on unmount and ScrollTrigger is
-// refreshed so later sections are measured after the pin spacer.
+// sorted and refreshed so later sections are measured after the pin spacer.
+// The pin wrapper is overflow-clip (not a scroll container) and focusin on a
+// card scrolls the page to the pin progress that shows it, so Tab stays in sync.
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Reveal from "../motion/Reveal";
@@ -52,13 +54,16 @@ export default function FeaturedProjects() {
     let ctx = null;
     let active = true;
     let st = null;
+    let onFocus = null;
+    let trackEl = null;
     loadScrollTrigger().then(({ gsap, ScrollTrigger }) => {
       if (!active || !pinRef.current) return;
       st = ScrollTrigger;
+      const track = trackRef.current;
+      const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
+      let pin = null;
       ctx = gsap.context(() => {
-        const track = trackRef.current;
-        const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
-        gsap.timeline({
+        pin = gsap.timeline({
           scrollTrigger: {
             trigger: pinRef.current,
             start: "top top",
@@ -70,9 +75,33 @@ export default function FeaturedProjects() {
           },
         })
           .to(track, { x: () => -distance(), ease: "none" }, 0)
-          .fromTo(barRef.current, { scaleX: 0 }, { scaleX: 1, ease: "none" }, 0);
+          .fromTo(barRef.current, { scaleX: 0 }, { scaleX: 1, ease: "none" }, 0)
+          .scrollTrigger;
       }, pinRef);
+      // Order triggers by page position so reveals created earlier (further
+      // down the page) are measured after this pin's spacer.
+      ScrollTrigger.sort();
       ScrollTrigger.refresh();
+      // Keyboard: tabbing to a link on an off-screen card would leave it
+      // hidden (the pin wrapper is overflow-clip, so the browser cannot
+      // scroll it). Scroll the page to the pin progress that shows the card.
+      onFocus = e => {
+        const card = e.target.closest?.("li");
+        if (!card || !pin) return;
+        const d = distance();
+        const first = track.firstElementChild;
+        const offset = card.offsetLeft - (first ? first.offsetLeft : 0);
+        const progress = d > 0 ? Math.min(1, Math.max(0, offset / d)) : 0;
+        const y = pin.start + (pin.end - pin.start) * progress;
+        const lenis = getLenis();
+        if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+        else window.scrollTo(0, y);
+        // Skip the scrub catch-up so the card is in view before it paints.
+        pin.update();
+        pin.getTween?.()?.progress(1);
+      };
+      trackEl = track;
+      track.addEventListener("focusin", onFocus);
       // The pin spacer changed the page height after the browser jumped to
       // the URL hash, so deep links (#projects, #stack, #contact) land wrong.
       // Re-apply the hash once per mount.
@@ -89,6 +118,7 @@ export default function FeaturedProjects() {
     });
     return () => {
       active = false;
+      if (onFocus) trackEl?.removeEventListener("focusin", onFocus);
       ctx?.revert();
       st?.refresh();
     };
@@ -97,9 +127,9 @@ export default function FeaturedProjects() {
   if (horizontal) {
     return (
       <section id="projects" className="relative">
-        <div ref={pinRef} className="flex h-svh flex-col justify-center overflow-hidden pb-10 pt-[calc(60px+2.5rem)]">
+        <div ref={pinRef} className="flex h-svh flex-col justify-center overflow-clip pb-10 pt-[calc(60px+2.5rem)]">
           <div className="mx-auto w-full max-w-6xl px-6">
-            <SectionHeading eyebrow="featured work" title="Shipped to production">
+            <SectionHeading eyebrow="featured work" title="Selected work">
               <AllProjects />
             </SectionHeading>
           </div>
@@ -133,7 +163,7 @@ export default function FeaturedProjects() {
   return (
     <section id="projects" className="relative px-4 py-24 sm:px-6 lg:py-32">
       <div className="mx-auto max-w-6xl">
-        <SectionHeading eyebrow="featured work" title="Shipped to production">
+        <SectionHeading eyebrow="featured work" title="Selected work">
           <AllProjects />
         </SectionHeading>
         <Reveal as="ul" className="mt-12 grid auto-rows-fr gap-5 md:grid-cols-2">

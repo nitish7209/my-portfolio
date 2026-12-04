@@ -1,42 +1,35 @@
 # Nitish Kumar - DevOps portfolio
 
-**Stack:** Next.js 16 (static export) · React 19 · Tailwind CSS v4 · three.js / React Three Fiber · GSAP + Lenis · Motion · next-themes · Vitest · Netlify
+Portfolio of Nitish Kumar, DevOps Engineer, written for DevOps hiring managers.
+The hero is a live isometric Kubernetes cluster with a `kubectl get pods -w`
+panel and an Alertmanager-style alert card. The home page reads as a deploy
+pipeline (commit → CI → registry → ArgoCD → GKE). Projects, case studies and
+the about page are plain static HTML, so crawlers and AI agents can read them
+(there is also a generated `/llms.txt`).
 
-Tests: `npm test` (unit) and `npm run build && npm run test:build` (build output). See CLAUDE.md for structure and performance rules.
+**Stack:** Next.js 16 (App Router, static export) · React 19 · Tailwind CSS v4 ·
+three.js / React Three Fiber (lazy loaded) · GSAP + ScrollTrigger · Lenis ·
+Motion · next-themes · Vitest · Netlify
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
-## Getting Started
-
-First, run the development server:
+## Commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # dev server on http://localhost:3000
+npm run build        # static export to out/
+npm test             # unit tests (lib modules, content, llms.txt)
+npm run test:build   # checks out/ after a build: static HTML, metadata, initial bundle
+npm run lint         # eslint
+npm run make-poster  # regenerate the hero posters in public/hero from lib/heroScene.js
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Content lives in `lib/data.js` and `lib/site.js`; pages, metadata, JSON-LD,
+the sitemap and `llms.txt` all read from there. See `CLAUDE.md` for the
+project structure, design tokens and performance rules.
 
-You can start editing the page by modifying `app/page.jsx`. The page auto-updates as you edit the file.
+## Deploy
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Netlify builds with `npm run build` and publishes `out/` (see `netlify.toml`).
+Canonical, sitemap and JSON-LD URLs come from Netlify's `URL` build variable;
+set `NEXT_PUBLIC_SITE_URL` to override it, for example for a custom domain.
+Without either, they fall back to `http://localhost:3000`.
