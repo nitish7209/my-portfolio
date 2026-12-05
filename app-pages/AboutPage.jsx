@@ -18,7 +18,6 @@ const FACTS = [
   { k: "based in",   v: "Dhanbad, India" },
   { k: "open to",    v: "Remote / Bengaluru" },
   { k: "education",  v: "B.Tech Computer Science, RGPV", sub: "2020–2024" },
-  { k: "notice",     v: "30 days" },
 ];
 
 const phoneLabel = SITE.phone.replace(/^\+91(\d{10})$/, "+91 $1");
