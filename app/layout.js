@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "../components/theme-provider";
 import SiteShell from "../components/SiteShell";
-import { SITE, SITE_URL } from "../lib/site";
+import { OG_IMAGE, SITE, SITE_URL } from "../lib/site";
 import { SKILL_ICONS } from "../lib/data";
 
 // Runs before first paint: hides the terminal-boot loader for visitors who have
@@ -35,11 +35,13 @@ export const metadata = {
     siteName:    SITE.name,
     title:       `${SITE.name} — ${SITE.jobTitle}`,
     description: SITE.description,
+    images:      [OG_IMAGE],
   },
   twitter: {
-    card:        "summary",
+    card:        "summary_large_image",
     title:       `${SITE.name} — ${SITE.jobTitle}`,
     description: SITE.description,
+    images:      [OG_IMAGE.url],
   },
   icons: {
     icon: [

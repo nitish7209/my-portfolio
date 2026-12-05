@@ -35,8 +35,8 @@ describe("projects", () => {
     const f = PROJECTS.filter(p => p.featured).sort((a, b) => a.featured - b.featured).map(p => p.slug);
     expect(f).toEqual(["three-tier-gcp-platform", "radar", "healthcare-microservices", "taskara"]);
   });
-  it("has case studies only for GCP and Radar", () => {
-    expect(PROJECTS.filter(p => p.caseStudy).map(p => p.slug).sort()).toEqual(["radar", "three-tier-gcp-platform"]);
+  it("has case studies for GCP, Radar, the EKS platform and the K8s dashboard", () => {
+    expect(PROJECTS.filter(p => p.caseStudy).map(p => p.slug).sort()).toEqual(["healthcare-microservices", "k8s-dashboard", "radar", "three-tier-gcp-platform"]);
   });
   it("describes Calsphere as a placement payout calculator", () => {
     expect(by("calsphere").desc).toBe("Placement payout calculator for consulting firms. Splits each client billing into the consultant's pay, incentives and the consultancy's margin.");

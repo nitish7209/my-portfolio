@@ -65,6 +65,14 @@ describe("static export", () => {
     // there would collapse and run the words together.
     ["Keeping", "production", "Let&#x27;s", "ship"].forEach(w => expect(h).toContain(`${w}</span>\u00a0</span>`));
   });
+  it("every page has the social preview card", () => {
+    ["index.html", "about.html", "projects.html", "designs.html", "projects/radar.html"].forEach(f => {
+      const h = html(f);
+      expect(h).toMatch(/property="og:image"[^>]*\/og\.png/);
+      expect(h).toContain('name="twitter:card" content="summary_large_image"');
+    });
+    expect(existsSync("public/og.png")).toBe(true);
+  });
   it("sitemap includes case studies", () => expect(readFileSync("out/sitemap.xml", "utf8")).toContain("/projects/radar"));
 
   it("child pages keep siteName, type and per-route twitter metadata", () => {

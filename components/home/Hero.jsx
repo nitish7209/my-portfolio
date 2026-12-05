@@ -44,7 +44,7 @@ export default function Hero() {
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent-live opacity-60" />
               <span className="relative inline-flex size-2 rounded-full bg-accent-live" />
             </span>
-            Available · 30-day notice
+            Open to DevOps roles
           </p>
 
           <SplitText
